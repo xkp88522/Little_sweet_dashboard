@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小可仔甜｜營運總覽與成本利潤儀表板</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #faf7f2; --card: #ffffff; --text: #2c241e; --muted: #7a6c61;
+      --accent: #c86d3b; --accent-soft: #f5e6dc; --green: #2e7d5b; --border: #eadfd4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #3b2a22, #5c3d2e); color: #fff;
+      padding: 20px 28px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.45rem; }
+    header p { margin: 4px 0 0; font-size: 0.88rem; color: #e5d5c8; }
+    .tabs {
+      display: flex; gap: 8px; padding: 12px 28px 0; border-bottom: 1px solid var(--border);
+      background: #fff; flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: none; background: transparent; padding: 10px 16px; font-size: 0.95rem;
+      font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    main { max-width: 1320px; margin: 0 auto; padding: 20px 22px 48px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .filter-bar {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 18px; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center;
+    }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .filter-group strong { font-size: 0.88rem; color: var(--muted); margin-right: 4px; }
+    .chk-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+      border: 1px solid var(--border); border-radius: 999px; background: #fbf8f4;
+      font-size: 0.86rem; cursor: pointer; user-select: none;
+    }
+    .chk-pill input { accent-color: var(--accent); cursor: pointer; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 15px 18px; box-shadow: 0 2px 6px rgba(44,36,30,0.04);
+    }
+    .kpi .label { font-size: 0.84rem; color: var(--muted); }
+    .kpi .value { font-size: 1.5rem; font-weight: 700; margin: 4px 0; }
+    .kpi .sub { font-size: 0.78rem; color: var(--green); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 18px; margin-bottom: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px; margin-bottom: 18px; }
+    .cust-bg-grid { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: 24px; align-items: start; }
+    @media (max-width: 720px) {
+      header { padding: 16px; }
+      header h1 { font-size: 1.2rem; }
+      .tabs { padding: 8px 12px 0; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .tab-btn { white-space: nowrap; padding: 9px 12px; font-size: 0.9rem; }
+      main { padding: 14px 12px 36px; }
+      .card { padding: 14px; }
+      .cust-bg-grid { grid-template-columns: 1fr; }
+      select, input[type="search"] { width: 100%; }
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 20px; box-shadow: 0 2px 6px rgba(44,36,30,0.04); margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px; font-size: 1.05rem; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .badge {
+      font-size: 0.75rem; background: var(--accent-soft); color: var(--accent);
+      padding: 3px 9px; border-radius: 999px; font-weight: 600;
+    }
+    .note-box {
+      background: #fbf8f4; border-left: 4px solid var(--accent); padding: 10px 14px;
+      font-size: 0.85rem; color: var(--muted); border-radius: 6px; margin-bottom: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child, th.left, td.left { text-align: left; }
+    th { background: #fbf8f4; color: var(--muted); font-weight: 600; }
+    tr:hover td { background: #fdfaf6; }
+    .heatmap-wrap { overflow-x: auto; }
+    .heatmap { border-collapse: collapse; width: 100%; min-width: 680px; font-size: 0.78rem; }
+    .heatmap th, .heatmap td { border: 1px solid #f0e6dc; text-align: center; padding: 5px 3px; }
+    .heatmap td.cell { border-radius: 3px; font-weight: 600; color: #2c241e; }
+    select, input[type="search"] {
+      padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem;
+    }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 18px; align-items: center; background: #fbf8f4;
+      padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid var(--border);
+    }
+    .control-item { display: flex; flex-direction: column; gap: 4px; min-width: 200px; }
+    .control-item label { font-size: 0.85rem; font-weight: 600; }
+    input[type="range"] { accent-color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <div id="pinGate" style="position:fixed;inset:0;background:rgba(44,36,30,0.96);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
+    <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.3);">
+      <h2 style="margin:0 0 8px;color:#2c241e;">小可仔甜｜營運儀表板</h2>
+      <p style="margin:0 0 16px;font-size:0.88rem;color:#7a6c61;">請輸入瀏覽密碼以檢視數據</p>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="請輸入密碼" style="width:100%;padding:10px 12px;border:1px solid #eadfd4;border-radius:8px;font-size:1rem;text-align:center;margin-bottom:12px;" onkeydown="if(event.key==='Enter')checkPin()" />
+      <button onclick="checkPin()" style="width:100%;padding:10px;border:none;border-radius:8px;background:#c86d3b;color:#fff;font-size:1rem;font-weight:600;cursor:pointer;">解鎖進入</button>
+      <div id="pinErr" style="color:#c0392b;font-size:0.84rem;margin-top:10px;min-height:18px;"></div>
+    </div>
+  </div>
+  <script>
+    (function(){
+      const TARGET = "158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab";
+      if (sessionStorage.getItem("sweet_unlocked") === TARGET) {
+        document.getElementById("pinGate").style.display = "none";
+      }
+      window.checkPin = async function() {
+        const val = document.getElementById("pinInput").value;
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(val));
+        const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        if (hex === TARGET) {
+          sessionStorage.setItem("sweet_unlocked", TARGET);
+          document.getElementById("pinGate").style.display = "none";
+        } else {
+          document.getElementById("pinErr").textContent = "密碼錯誤，請再試一次";
+        }
+      };
+    })();
+  </script>
+
+  <header>
+    <div>
+      <h1>小可仔甜｜營運總覽與成本利潤儀表板</h1>
+      <p>布丁・黑糖糕・布朗尼｜整合 Uber Eats 月結單 (2025/01-2026/11)、Foodpanda 與成本定價系統</p>
+    </div>
+    <div style="font-size:0.84rem;opacity:0.9;">P:\嘉均\小可仔甜</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('overview', this)">營運總覽</button>
+    <button class="tab-btn" onclick="switchTab('cost', this)">成本與定價試算</button>
+    <button class="tab-btn" onclick="switchTab('ingredients', this)">食材成本分析</button>
+    <button class="tab-btn" onclick="switchTab('orders', this)">近期訂單明細</button>
+  </nav>
+
+  <main>
+    <!-- Tab 1: 營運總覽 -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="filter-bar">
+        <div class="filter-group">
+          <strong>時間範圍：</strong>
+          <select id="overviewYearFilter" onchange="renderOverview()">
+            <option value="ALL">全部年份</option>
+          </select>
+        </div>
+        <div class="filter-group" id="metricFilters">
+          <strong>指標顯示：</strong>
+          <label class="chk-pill"><input type="checkbox" value="revenue" checked onchange="renderOverview()"> 營業額</label>
+          <label class="chk-pill"><input type="checkbox" value="profit" checked onchange="renderOverview()"> 利潤（實拿）</label>
+          <label class="chk-pill"><input type="checkbox" value="cost" checked onchange="renderOverview()"> 成本（平台費/支出）</label>
+        </div>
+        <div class="filter-group" id="channelFilters">
+          <strong>銷售管道：</strong>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>月度營業額 / 利潤 / 成本趨勢 <span class="badge">依勾選管道與指標即時更新</span></h2>
+          <canvas id="overviewMonthlyChart"></canvas>
+        </div>
+        <div class="card">
+          <h2>各銷售管道佔比比較 <span class="badge">營業額 vs 利潤</span></h2>
+          <canvas id="channelCompareChart"></canvas>
+        </div>
+      </div>
+
+      <!-- c. 下單時間偏好 7x24 熱力圖 -->
+      <div class="card">
+        <h2>
+          <span>客戶下單時間偏好（週一～週日 × 24小時） <span class="badge" id="heatmapSummaryBadge"></span></span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="heatmapRange" onchange="renderHeatmap()">
+              <option value="all">全部時間</option>
+              <option value="1m">近一個月</option>
+              <option value="3m">近三個月</option>
+              <option value="6m">近半年</option>
+            </select>
+            <select id="heatmapPlatform" onchange="renderHeatmap()">
+              <option value="all">全部外送平台 (Uber Eats + Foodpanda)</option>
+              <option value="ubereat">僅 Uber Eats</option>
+              <option value="foodpanda">僅 Foodpanda</option>
+            </select>
+          </div>
+        </h2>
+        <div class="heatmap-wrap" id="heatmapContainer"></div>
+      </div>
+
+      <!-- c2. 下單時間與購買品項關聯分析 & Top 5 熱銷時段 -->
+      <div class="card">
+        <h2>下單時間與購買品項關聯分析（Top 5 熱銷時段＆時段品項查詢） <span class="badge">含品項與時間戳記訂單 (Foodpanda)</span></h2>
+        <div class="note-box">說明：此區分析需同時具備「精確下單時間（星期×小時）」與「單品名稱」之訂單（目前來源為 Foodpanda 38 筆 / 103 份品項；Uber Eats 2025 訂單檔無單品明細）。點擊上方熱力圖任一格或使用下方選單，即可查看該時段購買品項。</div>
+        <div class="grid-2">
+          <div>
+            <h3 style="font-size:0.95rem;margin:0 0 8px;">Top 5 熱銷時段及其購買品項分佈</h3>
+            <canvas id="top5SlotsChart"></canvas>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <h3 style="font-size:0.95rem;margin:0;">特定時段購買品項查詢</h3>
+              <div style="display:flex;gap:6px;">
+                <select id="slotDaySelect" onchange="renderSlotItems()">
+                  <option value="週一">週一</option><option value="週二">週二</option>
+                  <option value="週三">週三</option><option value="週四" selected>週四</option>
+                  <option value="週五">週五</option><option value="週六">週六</option><option value="週日">週日</option>
+                </select>
+                <select id="slotHourSelect" onchange="renderSlotItems()"></select>
+              </div>
+            </div>
+            <div style="overflow-x:auto;max-height:270px;overflow-y:auto;">
+              <table id="slotItemsTable">
+                <thead><tr><th class="left">購買品項</th><th>份數</th><th>佔該時段比例</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- e. 每年/每月 銷售量最高的前5名 -->
+      <div class="card">
+        <h2>
+          熱銷品項 Top 5（銷售數量排行）
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="topCustomerMode" onchange="populateTopPeriodValues()">
+              <option value="all">全部客群</option>
+              <option value="repeat">僅舊客回購</option>
+            </select>
+            <select id="topPeriodMode" onchange="populateTopPeriodValues()">
+              <option value="year">按年度查看</option>
+              <option value="month">按月份查看</option>
+            </select>
+            <select id="topPeriodValue" onchange="renderTopItems()"></select>
+          </div>
+        </h2>
+        <div class="note-box" id="topItemsNote">資料來源涵蓋具備品項明細之紀錄（2024 Uber Eats Excel、2026 Foodpanda CSV 與其他通路紀錄）；純總額月結單（PDF）不含單品明細。</div>
+        <canvas id="topItemsChart" style="max-height:280px;"></canvas>
+      </div>
+
+      <!-- d. 客戶背景分析 -->
+      <div class="card">
+        <h2>客戶背景分析（新舊客、舊客回購次數與購買品項） <span class="badge">平台真實欄位統計</span></h2>
+        <div class="note-box" id="customerBgNote"></div>
+        <div class="cust-bg-grid">
+          <div>
+            <h3 style="font-size:0.95rem;margin:0 0 8px;">Uber Eats 新客 vs 舊客比例</h3>
+            <div style="max-width:260px;margin:0 auto;">
+              <canvas id="ueRepeatChart"></canvas>
+            </div>
+          </div>
+          <div>
+            <h3 style="font-size:0.95rem;margin:0 0 8px;">舊客回購次數分佈（36 位回購客）</h3>
+            <canvas id="ueRepeatFreqChart" style="max-height:260px;"></canvas>
+          </div>
+        </div>
+        <h3 style="font-size:0.95rem;margin:18px 0 8px;">舊客回購明細 Top 15（回購次數、消費額與購買品項）</h3>
+        <div style="overflow-x:auto;">
+          <table id="repeatCustTable">
+            <thead>
+              <tr>
+                <th class="left">顧客</th><th>回購次數</th><th>累計消費金額</th><th>平均客單價</th><th class="left">購買品項</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 成本與定價試算 -->
+    <section id="tab-cost" class="tab-panel">
+      <div class="card">
+        <h2>即時定價與毛利模擬器 <span class="badge">可自由勾選包材/人工成本</span></h2>
+        <div class="controls">
+          <div class="filter-group">
+            <strong>成本項目：</strong>
+            <label class="chk-pill"><input type="checkbox" id="chkPkgCost" checked onchange="syncCostCheckboxes(this.checked, null)"> 加入包材成本</label>
+            <label class="chk-pill"><input type="checkbox" id="chkLaborCost" checked onchange="syncCostCheckboxes(null, this.checked)"> 加入人工成本</label>
+          </div>
+          <div class="control-item">
+            <label>平台抽成率：<span id="commLabel">35%</span></label>
+            <input type="range" id="commSlider" min="15" max="45" step="1" value="35" oninput="renderCostTable()" />
+          </div>
+          <div class="control-item">
+            <label>目標淨利率：<span id="marginLabel">30%</span></label>
+            <input type="range" id="marginSlider" min="10" max="50" step="1" value="30" oninput="renderCostTable()" />
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="costTable">
+            <thead>
+              <tr>
+                <th>品項</th><th>單份食材</th><th>包材</th><th>人工</th><th>單份總成本</th>
+                <th>目前售價</th><th>店內毛利率</th><th>平台實拿</th><th>平台淨利</th><th>平台淨利率</th><th>平台建議售價</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: 食材成本分析 -->
+    <section id="tab-ingredients" class="tab-panel">
+      <div class="filter-bar">
+        <div class="filter-group">
+          <strong>成本結構勾選：</strong>
+          <label class="chk-pill"><input type="checkbox" id="chkPkgIng" checked onchange="syncCostCheckboxes(this.checked, null)"> 加入包材成本</label>
+          <label class="chk-pill"><input type="checkbox" id="chkLaborIng" checked onchange="syncCostCheckboxes(null, this.checked)"> 加入人工成本</label>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>各甜點單份成本結構拆解 <span class="badge">依勾選項目動態呈現</span></h2>
+          <canvas id="costStructureChart"></canvas>
+        </div>
+        <div class="card">
+          <h2>食材採購單價排行（每 100g / 100ml） <span class="badge">含損耗換算</span></h2>
+          <canvas id="ingUnitCostChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <h2>
+          配方食材用量與成本佔比明細
+          <select id="recipeProductFilter" onchange="renderRecipeDetails()">
+            <option value="ALL">全部品項</option>
+          </select>
+        </h2>
+        <div style="overflow-x:auto;">
+          <table id="recipeDetailTable">
+            <thead>
+              <tr>
+                <th>品項</th><th class="left">食材</th><th>每批用量</th><th>每批產出</th>
+                <th>單份用量</th><th>每批食材成本</th><th>單份食材成本</th><th>佔該品項食材成本比</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>
+          食材採購與損耗基準表
+          <input type="search" id="ingSearch" placeholder="搜尋食材名稱或備註..." oninput="renderIngredientsTable()" />
+        </h2>
+        <div style="overflow-x:auto;">
+          <table id="ingredientsTable">
+            <thead>
+              <tr>
+                <th>編號</th><th class="left">食材名稱</th><th>採購規格</th><th>採購價格</th>
+                <th>可用率</th><th>有效可用量</th><th>單位實質成本</th><th class="left">備註</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: 近期訂單明細 -->
+    <section id="tab-orders" class="tab-panel">
+      <div class="card">
+        <h2>
+          Uber Eats 近期 60 筆訂單明細
+          <input type="search" id="orderSearch" placeholder="搜尋訂單 ID、顧客或問題..." oninput="renderOrdersTable()" />
+        </h2>
+        <div style="overflow-x:auto;">
+          <table id="ordersTable">
+            <thead>
+              <tr>
+                <th>訂單 ID</th><th class="left">日期</th><th class="left">時間</th>
+                <th class="left">顧客</th><th class="left">履行方式</th><th class="left">問題/備註</th><th>金額</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DATA = {"channels": [["ubereat", "Uber Eats"], ["foodpanda", "Foodpanda"], ["市集", "市集"], ["官方line", "官方LINE"], ["廠商", "廠商"], ["其他", "其他"]], "monthly_records": [{"ym": "2024-02", "year": "2024", "channel": "ubereat", "orders": 18, "revenue": 785.0, "cost": 275.0, "profit": 510.0}, {"ym": "2024-03", "year": "2024", "channel": "ubereat", "orders": 86, "revenue": 3980.0, "cost": 1393.0, "profit": 2587.0}, {"ym": "2024-04", "year": "2024", "channel": "ubereat", "orders": 44, "revenue": 2385.0, "cost": 835.0, "profit": 1550.0}, {"ym": "2024-05", "year": "2024", "channel": "ubereat", "orders": 66, "revenue": 3605.0, "cost": 1262.0, "profit": 2343.0}, {"ym": "2024-06", "year": "2024", "channel": "ubereat", "orders": 25, "revenue": 1435.0, "cost": 502.0, "profit": 933.0}, {"ym": "2025-01", "year": "2025", "channel": "ubereat", "orders": 20, "revenue": 3780.0, "cost": 1750.0, "profit": 2030.0}, {"ym": "2025-02", "year": "2025", "channel": "ubereat", "orders": 26, "revenue": 5027.0, "cost": 2280.0, "profit": 2747.0}, {"ym": "2025-03", "year": "2025", "channel": "ubereat", "orders": 18, "revenue": 3765.0, "cost": 1741.0, "profit": 2024.0}, {"ym": "2025-04", "year": "2025", "channel": "ubereat", "orders": 21, "revenue": 4260.0, "cost": 1904.0, "profit": 2356.0}, {"ym": "2025-05", "year": "2025", "channel": "ubereat", "orders": 10, "revenue": 1825.0, "cost": 1103.0, "profit": 722.0}, {"ym": "2025-06", "year": "2025", "channel": "ubereat", "orders": 12, "revenue": 2555.0, "cost": 2362.0, "profit": 193.0}, {"ym": "2025-07", "year": "2025", "channel": "ubereat", "orders": 21, "revenue": 3725.0, "cost": 4725.0, "profit": -1000.0}, {"ym": "2025-08", "year": "2025", "channel": "ubereat", "orders": 26, "revenue": 4095.0, "cost": 4665.0, "profit": -570.0}, {"ym": "2025-09", "year": "2025", "channel": "ubereat", "orders": 38, "revenue": 6405.0, "cost": 4781.0, "profit": 1624.0}, {"ym": "2025-10", "year": "2025", "channel": "ubereat", "orders": 39, "revenue": 6700.0, "cost": 5510.0, "profit": 1190.0}, {"ym": "2025-11", "year": "2025", "channel": "ubereat", "orders": 0, "revenue": 0.0, "cost": 0.0, "profit": 0.0}, {"ym": "2025-12", "year": "2025", "channel": "ubereat", "orders": 0, "revenue": 0.0, "cost": 0.0, "profit": 0.0}, {"ym": "2026-01", "year": "2026", "channel": "ubereat", "orders": 0, "revenue": 0.0, "cost": 0.0, "profit": 0.0}, {"ym": "2026-02", "year": "2026", "channel": "ubereat", "orders": 17, "revenue": 3010.0, "cost": 1867.0, "profit": 1143.0}, {"ym": "2026-03", "year": "2026", "channel": "ubereat", "orders": 13, "revenue": 2220.0, "cost": 1233.0, "profit": 987.0}, {"ym": "2026-04", "year": "2026", "channel": "ubereat", "orders": 17, "revenue": 3115.0, "cost": 1570.0, "profit": 1545.0}, {"ym": "2026-05", "year": "2026", "channel": "ubereat", "orders": 17, "revenue": 2815.0, "cost": 1428.0, "profit": 1387.0}, {"ym": "2026-06", "year": "2026", "channel": "ubereat", "orders": 22, "revenue": 3525.0, "cost": 1663.0, "profit": 1862.0}, {"ym": "2026-07", "year": "2026", "channel": "ubereat", "orders": 5, "revenue": 850.0, "cost": 775.0, "profit": 75.0}, {"ym": "2026-08", "year": "2026", "channel": "ubereat", "orders": 22, "revenue": 3915.0, "cost": 1923.0, "profit": 1992.0}, {"ym": "2026-09", "year": "2026", "channel": "ubereat", "orders": 8, "revenue": 1920.0, "cost": 1172.0, "profit": 748.0}, {"ym": "2026-10", "year": "2026", "channel": "foodpanda", "orders": 23, "revenue": 3715.0, "cost": 743.0, "profit": 2972.0}, {"ym": "2026-10", "year": "2026", "channel": "ubereat", "orders": 24, "revenue": 4375.0, "cost": 1527.0, "profit": 2848.0}, {"ym": "2026-11", "year": "2026", "channel": "foodpanda", "orders": 11, "revenue": 2460.0, "cost": 492.0, "profit": 1968.0}, {"ym": "2026-11", "year": "2026", "channel": "ubereat", "orders": 13, "revenue": 2501.0, "cost": 1376.0, "profit": 1125.0}, {"ym": "2026-12", "year": "2026", "channel": "foodpanda", "orders": 4, "revenue": 610.0, "cost": 122.0, "profit": 488.0}], "heatmap": {"orders": [{"p": "ubereat", "d": 3, "h": 17, "y": "2025", "dt": "2025-10-16"}, {"p": "ubereat", "d": 3, "h": 15, "y": "2025", "dt": "2025-10-16"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-10-15"}, {"p": "ubereat", "d": 1, "h": 23, "y": "2025", "dt": "2025-10-14"}, {"p": "ubereat", "d": 1, "h": 23, "y": "2025", "dt": "2025-10-14"}, {"p": "ubereat", "d": 0, "h": 22, "y": "2025", "dt": "2025-10-13"}, {"p": "ubereat", "d": 6, "h": 23, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 23, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 22, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 22, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 21, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 18, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 17, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 16, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 16, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 14, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 14, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 6, "h": 12, "y": "2025", "dt": "2025-10-12"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-10-09"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-10-02"}, {"p": "ubereat", "d": 3, "h": 14, "y": "2025", "dt": "2025-10-02"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-10-01"}, {"p": "ubereat", "d": 1, "h": 23, "y": "2025", "dt": "2025-09-30"}, {"p": "ubereat", "d": 1, "h": 22, "y": "2025", "dt": "2025-09-30"}, {"p": "ubereat", "d": 1, "h": 14, "y": "2025", "dt": "2025-09-30"}, {"p": "ubereat", "d": 0, "h": 14, "y": "2025", "dt": "2025-09-29"}, {"p": "ubereat", "d": 0, "h": 13, "y": "2025", "dt": "2025-09-29"}, {"p": "ubereat", "d": 6, "h": 17, "y": "2025", "dt": "2025-09-28"}, {"p": "ubereat", "d": 6, "h": 16, "y": "2025", "dt": "2025-09-28"}, {"p": "ubereat", "d": 5, "h": 23, "y": "2025", "dt": "2025-09-27"}, {"p": "ubereat", "d": 5, "h": 23, "y": "2025", "dt": "2025-09-27"}, {"p": "ubereat", "d": 5, "h": 23, "y": "2025", "dt": "2025-09-27"}, {"p": "ubereat", "d": 5, "h": 20, "y": "2025", "dt": "2025-09-27"}, {"p": "ubereat", "d": 5, "h": 0, "y": "2025", "dt": "2025-09-27"}, {"p": "ubereat", "d": 4, "h": 22, "y": "2025", "dt": "2025-09-26"}, {"p": "ubereat", "d": 4, "h": 18, "y": "2025", "dt": "2025-09-26"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-09-25"}, {"p": "ubereat", "d": 3, "h": 15, "y": "2025", "dt": "2025-09-25"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-09-24"}, {"p": "ubereat", "d": 2, "h": 22, "y": "2025", "dt": "2025-09-24"}, {"p": "ubereat", "d": 0, "h": 21, "y": "2025", "dt": "2025-09-22"}, {"p": "ubereat", "d": 0, "h": 17, "y": "2025", "dt": "2025-09-22"}, {"p": "ubereat", "d": 0, "h": 17, "y": "2025", "dt": "2025-09-22"}, {"p": "ubereat", "d": 3, "h": 21, "y": "2025", "dt": "2025-09-18"}, {"p": "ubereat", "d": 3, "h": 17, "y": "2025", "dt": "2025-09-18"}, {"p": "ubereat", "d": 3, "h": 17, "y": "2025", "dt": "2025-09-18"}, {"p": "ubereat", "d": 2, "h": 19, "y": "2025", "dt": "2025-09-17"}, {"p": "ubereat", "d": 0, "h": 23, "y": "2025", "dt": "2025-09-15"}, {"p": "ubereat", "d": 0, "h": 14, "y": "2025", "dt": "2025-09-15"}, {"p": "ubereat", "d": 5, "h": 22, "y": "2025", "dt": "2025-09-13"}, {"p": "ubereat", "d": 5, "h": 21, "y": "2025", "dt": "2025-09-13"}, {"p": "ubereat", "d": 5, "h": 20, "y": "2025", "dt": "2025-09-13"}, {"p": "ubereat", "d": 4, "h": 23, "y": "2025", "dt": "2025-09-12"}, {"p": "ubereat", "d": 4, "h": 22, "y": "2025", "dt": "2025-09-12"}, {"p": "ubereat", "d": 4, "h": 21, "y": "2025", "dt": "2025-09-12"}, {"p": "ubereat", "d": 4, "h": 21, "y": "2025", "dt": "2025-09-12"}, {"p": "ubereat", "d": 4, "h": 21, "y": "2025", "dt": "2025-09-12"}, {"p": "ubereat", "d": 4, "h": 17, "y": "2025", "dt": "2025-09-12"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-09-11"}, {"p": "ubereat", "d": 3, "h": 21, "y": "2025", "dt": "2025-09-11"}, {"p": "ubereat", "d": 3, "h": 17, "y": "2025", "dt": "2025-09-11"}, {"p": "ubereat", "d": 4, "h": 23, "y": "2025", "dt": "2025-09-05"}, {"p": "ubereat", "d": 4, "h": 22, "y": "2025", "dt": "2025-09-05"}, {"p": "ubereat", "d": 4, "h": 21, "y": "2025", "dt": "2025-09-05"}, {"p": "ubereat", "d": 4, "h": 15, "y": "2025", "dt": "2025-09-05"}, {"p": "ubereat", "d": 4, "h": 0, "y": "2025", "dt": "2025-09-05"}, {"p": "ubereat", "d": 3, "h": 21, "y": "2025", "dt": "2025-09-04"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-09-03"}, {"p": "ubereat", "d": 2, "h": 18, "y": "2025", "dt": "2025-09-03"}, {"p": "ubereat", "d": 1, "h": 23, "y": "2025", "dt": "2025-09-02"}, {"p": "ubereat", "d": 1, "h": 22, "y": "2025", "dt": "2025-09-02"}, {"p": "ubereat", "d": 3, "h": 22, "y": "2025", "dt": "2025-08-28"}, {"p": "ubereat", "d": 3, "h": 18, "y": "2025", "dt": "2025-08-28"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-08-27"}, {"p": "ubereat", "d": 1, "h": 14, "y": "2025", "dt": "2025-08-26"}, {"p": "ubereat", "d": 1, "h": 8, "y": "2025", "dt": "2025-08-26"}, {"p": "ubereat", "d": 6, "h": 23, "y": "2025", "dt": "2025-08-24"}, {"p": "ubereat", "d": 3, "h": 22, "y": "2025", "dt": "2025-08-21"}, {"p": "ubereat", "d": 3, "h": 21, "y": "2025", "dt": "2025-08-21"}, {"p": "ubereat", "d": 3, "h": 16, "y": "2025", "dt": "2025-08-21"}, {"p": "ubereat", "d": 2, "h": 22, "y": "2025", "dt": "2025-08-20"}, {"p": "ubereat", "d": 2, "h": 21, "y": "2025", "dt": "2025-08-20"}, {"p": "ubereat", "d": 0, "h": 17, "y": "2025", "dt": "2025-08-18"}, {"p": "ubereat", "d": 0, "h": 16, "y": "2025", "dt": "2025-08-18"}, {"p": "ubereat", "d": 6, "h": 22, "y": "2025", "dt": "2025-08-17"}, {"p": "ubereat", "d": 6, "h": 18, "y": "2025", "dt": "2025-08-17"}, {"p": "ubereat", "d": 6, "h": 18, "y": "2025", "dt": "2025-08-17"}, {"p": "ubereat", "d": 5, "h": 22, "y": "2025", "dt": "2025-08-16"}, {"p": "ubereat", "d": 5, "h": 21, "y": "2025", "dt": "2025-08-16"}, {"p": "ubereat", "d": 5, "h": 20, "y": "2025", "dt": "2025-08-16"}, {"p": "ubereat", "d": 5, "h": 19, "y": "2025", "dt": "2025-08-16"}, {"p": "ubereat", "d": 4, "h": 19, "y": "2025", "dt": "2025-08-15"}, {"p": "ubereat", "d": 1, "h": 23, "y": "2025", "dt": "2025-08-12"}, {"p": "ubereat", "d": 6, "h": 23, "y": "2025", "dt": "2025-08-10"}, {"p": "ubereat", "d": 4, "h": 23, "y": "2025", "dt": "2025-08-08"}, {"p": "ubereat", "d": 4, "h": 18, "y": "2025", "dt": "2025-08-08"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-08-07"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-08-07"}, {"p": "ubereat", "d": 2, "h": 19, "y": "2025", "dt": "2025-08-06"}, {"p": "ubereat", "d": 2, "h": 18, "y": "2025", "dt": "2025-08-06"}, {"p": "ubereat", "d": 3, "h": 21, "y": "2025", "dt": "2025-07-31"}, {"p": "ubereat", "d": 0, "h": 15, "y": "2025", "dt": "2025-07-28"}, {"p": "ubereat", "d": 2, "h": 18, "y": "2025", "dt": "2025-07-23"}, {"p": "ubereat", "d": 1, "h": 23, "y": "2025", "dt": "2025-07-22"}, {"p": "ubereat", "d": 1, "h": 0, "y": "2025", "dt": "2025-07-22"}, {"p": "ubereat", "d": 0, "h": 23, "y": "2025", "dt": "2025-07-21"}, {"p": "ubereat", "d": 0, "h": 22, "y": "2025", "dt": "2025-07-21"}, {"p": "ubereat", "d": 0, "h": 21, "y": "2025", "dt": "2025-07-21"}, {"p": "ubereat", "d": 0, "h": 19, "y": "2025", "dt": "2025-07-21"}, {"p": "ubereat", "d": 0, "h": 0, "y": "2025", "dt": "2025-07-21"}, {"p": "ubereat", "d": 6, "h": 20, "y": "2025", "dt": "2025-07-20"}, {"p": "ubereat", "d": 6, "h": 16, "y": "2025", "dt": "2025-07-20"}, {"p": "ubereat", "d": 5, "h": 17, "y": "2025", "dt": "2025-07-19"}, {"p": "ubereat", "d": 4, "h": 23, "y": "2025", "dt": "2025-07-18"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-07-17"}, {"p": "ubereat", "d": 3, "h": 22, "y": "2025", "dt": "2025-07-17"}, {"p": "ubereat", "d": 3, "h": 22, "y": "2025", "dt": "2025-07-17"}, {"p": "ubereat", "d": 3, "h": 21, "y": "2025", "dt": "2025-07-17"}, {"p": "ubereat", "d": 3, "h": 17, "y": "2025", "dt": "2025-07-17"}, {"p": "ubereat", "d": 6, "h": 23, "y": "2025", "dt": "2025-07-13"}, {"p": "ubereat", "d": 6, "h": 22, "y": "2025", "dt": "2025-07-13"}, {"p": "ubereat", "d": 6, "h": 18, "y": "2025", "dt": "2025-07-13"}, {"p": "ubereat", "d": 3, "h": 22, "y": "2025", "dt": "2025-07-10"}, {"p": "ubereat", "d": 1, "h": 17, "y": "2025", "dt": "2025-07-08"}, {"p": "ubereat", "d": 5, "h": 22, "y": "2025", "dt": "2025-06-28"}, {"p": "ubereat", "d": 4, "h": 22, "y": "2025", "dt": "2025-06-27"}, {"p": "ubereat", "d": 4, "h": 19, "y": "2025", "dt": "2025-06-27"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-06-25"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-06-25"}, {"p": "ubereat", "d": 1, "h": 0, "y": "2025", "dt": "2025-06-24"}, {"p": "ubereat", "d": 2, "h": 18, "y": "2025", "dt": "2025-06-18"}, {"p": "ubereat", "d": 4, "h": 23, "y": "2025", "dt": "2025-06-13"}, {"p": "ubereat", "d": 2, "h": 17, "y": "2025", "dt": "2025-06-11"}, {"p": "ubereat", "d": 0, "h": 22, "y": "2025", "dt": "2025-06-09"}, {"p": "ubereat", "d": 0, "h": 18, "y": "2025", "dt": "2025-06-09"}, {"p": "ubereat", "d": 6, "h": 22, "y": "2025", "dt": "2025-06-08"}, {"p": "ubereat", "d": 6, "h": 12, "y": "2025", "dt": "2025-06-01"}, {"p": "ubereat", "d": 5, "h": 23, "y": "2025", "dt": "2025-05-17"}, {"p": "ubereat", "d": 5, "h": 22, "y": "2025", "dt": "2025-05-17"}, {"p": "ubereat", "d": 5, "h": 17, "y": "2025", "dt": "2025-05-17"}, {"p": "ubereat", "d": 4, "h": 23, "y": "2025", "dt": "2025-05-16"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-05-15"}, {"p": "ubereat", "d": 1, "h": 0, "y": "2025", "dt": "2025-05-13"}, {"p": "ubereat", "d": 0, "h": 22, "y": "2025", "dt": "2025-05-12"}, {"p": "ubereat", "d": 5, "h": 15, "y": "2025", "dt": "2025-05-10"}, {"p": "ubereat", "d": 5, "h": 0, "y": "2025", "dt": "2025-05-10"}, {"p": "ubereat", "d": 4, "h": 23, "y": "2025", "dt": "2025-05-09"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-05-01"}, {"p": "ubereat", "d": 0, "h": 22, "y": "2025", "dt": "2025-04-28"}, {"p": "ubereat", "d": 0, "h": 19, "y": "2025", "dt": "2025-04-28"}, {"p": "ubereat", "d": 0, "h": 16, "y": "2025", "dt": "2025-04-28"}, {"p": "ubereat", "d": 0, "h": 0, "y": "2025", "dt": "2025-04-28"}, {"p": "ubereat", "d": 0, "h": 0, "y": "2025", "dt": "2025-04-28"}, {"p": "ubereat", "d": 6, "h": 23, "y": "2025", "dt": "2025-04-27"}, {"p": "ubereat", "d": 5, "h": 15, "y": "2025", "dt": "2025-04-26"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-04-23"}, {"p": "ubereat", "d": 6, "h": 21, "y": "2025", "dt": "2025-04-20"}, {"p": "ubereat", "d": 6, "h": 14, "y": "2025", "dt": "2025-04-20"}, {"p": "ubereat", "d": 5, "h": 22, "y": "2025", "dt": "2025-04-19"}, {"p": "ubereat", "d": 3, "h": 21, "y": "2025", "dt": "2025-04-17"}, {"p": "ubereat", "d": 2, "h": 18, "y": "2025", "dt": "2025-04-16"}, {"p": "ubereat", "d": 2, "h": 17, "y": "2025", "dt": "2025-04-16"}, {"p": "ubereat", "d": 2, "h": 14, "y": "2025", "dt": "2025-04-16"}, {"p": "ubereat", "d": 0, "h": 21, "y": "2025", "dt": "2025-04-14"}, {"p": "ubereat", "d": 0, "h": 18, "y": "2025", "dt": "2025-04-14"}, {"p": "ubereat", "d": 4, "h": 23, "y": "2025", "dt": "2025-04-11"}, {"p": "ubereat", "d": 4, "h": 18, "y": "2025", "dt": "2025-04-11"}, {"p": "ubereat", "d": 3, "h": 0, "y": "2025", "dt": "2025-04-10"}, {"p": "ubereat", "d": 2, "h": 0, "y": "2025", "dt": "2025-04-02"}, {"p": "ubereat", "d": 0, "h": 23, "y": "2025", "dt": "2025-03-31"}, {"p": "ubereat", "d": 0, "h": 23, "y": "2025", "dt": "2025-03-31"}, {"p": "ubereat", "d": 6, "h": 17, "y": "2025", "dt": "2025-03-30"}, {"p": "ubereat", "d": 4, "h": 20, "y": "2025", "dt": "2025-03-28"}, {"p": "ubereat", "d": 4, "h": 18, "y": "2025", "dt": "2025-03-28"}, {"p": "ubereat", "d": 3, "h": 22, "y": "2025", "dt": "2025-03-27"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-03-19"}, {"p": "ubereat", "d": 2, "h": 17, "y": "2025", "dt": "2025-03-19"}, {"p": "ubereat", "d": 1, "h": 14, "y": "2025", "dt": "2025-03-18"}, {"p": "ubereat", "d": 0, "h": 20, "y": "2025", "dt": "2025-03-17"}, {"p": "ubereat", "d": 6, "h": 21, "y": "2025", "dt": "2025-03-16"}, {"p": "ubereat", "d": 4, "h": 21, "y": "2025", "dt": "2025-03-14"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-03-13"}, {"p": "ubereat", "d": 3, "h": 16, "y": "2025", "dt": "2025-03-13"}, {"p": "ubereat", "d": 0, "h": 22, "y": "2025", "dt": "2025-03-10"}, {"p": "ubereat", "d": 0, "h": 22, "y": "2025", "dt": "2025-03-10"}, {"p": "ubereat", "d": 6, "h": 14, "y": "2025", "dt": "2025-03-02"}, {"p": "ubereat", "d": 6, "h": 11, "y": "2025", "dt": "2025-03-02"}, {"p": "ubereat", "d": 5, "h": 23, "y": "2025", "dt": "2025-03-01"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-02-27"}, {"p": "ubereat", "d": 3, "h": 22, "y": "2025", "dt": "2025-02-27"}, {"p": "ubereat", "d": 3, "h": 0, "y": "2025", "dt": "2025-02-27"}, {"p": "ubereat", "d": 2, "h": 15, "y": "2025", "dt": "2025-02-26"}, {"p": "ubereat", "d": 1, "h": 15, "y": "2025", "dt": "2025-02-25"}, {"p": "ubereat", "d": 0, "h": 22, "y": "2025", "dt": "2025-02-24"}, {"p": "ubereat", "d": 0, "h": 0, "y": "2025", "dt": "2025-02-24"}, {"p": "ubereat", "d": 4, "h": 15, "y": "2025", "dt": "2025-02-21"}, {"p": "ubereat", "d": 4, "h": 14, "y": "2025", "dt": "2025-02-21"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-02-20"}, {"p": "ubereat", "d": 0, "h": 23, "y": "2025", "dt": "2025-02-17"}, {"p": "ubereat", "d": 4, "h": 20, "y": "2025", "dt": "2025-02-14"}, {"p": "ubereat", "d": 4, "h": 19, "y": "2025", "dt": "2025-02-14"}, {"p": "ubereat", "d": 4, "h": 16, "y": "2025", "dt": "2025-02-14"}, {"p": "ubereat", "d": 4, "h": 15, "y": "2025", "dt": "2025-02-14"}, {"p": "ubereat", "d": 3, "h": 0, "y": "2025", "dt": "2025-02-13"}, {"p": "ubereat", "d": 3, "h": 0, "y": "2025", "dt": "2025-02-13"}, {"p": "ubereat", "d": 2, "h": 0, "y": "2025", "dt": "2025-02-12"}, {"p": "ubereat", "d": 1, "h": 0, "y": "2025", "dt": "2025-02-11"}, {"p": "ubereat", "d": 5, "h": 23, "y": "2025", "dt": "2025-02-08"}, {"p": "ubereat", "d": 5, "h": 21, "y": "2025", "dt": "2025-02-08"}, {"p": "ubereat", "d": 5, "h": 20, "y": "2025", "dt": "2025-02-08"}, {"p": "ubereat", "d": 4, "h": 23, "y": "2025", "dt": "2025-02-07"}, {"p": "ubereat", "d": 4, "h": 14, "y": "2025", "dt": "2025-02-07"}, {"p": "ubereat", "d": 4, "h": 14, "y": "2025", "dt": "2025-02-07"}, {"p": "ubereat", "d": 3, "h": 23, "y": "2025", "dt": "2025-02-06"}, {"p": "ubereat", "d": 1, "h": 23, "y": "2025", "dt": "2025-02-04"}, {"p": "ubereat", "d": 1, "h": 14, "y": "2025", "dt": "2025-02-04"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-01-29"}, {"p": "ubereat", "d": 5, "h": 22, "y": "2025", "dt": "2025-01-25"}, {"p": "ubereat", "d": 4, "h": 0, "y": "2025", "dt": "2025-01-24"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-01-22"}, {"p": "ubereat", "d": 4, "h": 17, "y": "2025", "dt": "2025-01-17"}, {"p": "ubereat", "d": 3, "h": 22, "y": "2025", "dt": "2025-01-16"}, {"p": "ubereat", "d": 2, "h": 23, "y": "2025", "dt": "2025-01-15"}, {"p": "ubereat", "d": 2, "h": 19, "y": "2025", "dt": "2025-01-15"}, {"p": "ubereat", "d": 6, "h": 21, "y": "2025", "dt": "2025-01-12"}, {"p": "ubereat", "d": 6, "h": 21, "y": "2025", "dt": "2025-01-12"}, {"p": "ubereat", "d": 6, "h": 0, "y": "2025", "dt": "2025-01-12"}, {"p": "ubereat", "d": 3, "h": 21, "y": "2025", "dt": "2025-01-09"}, {"p": "ubereat", "d": 3, "h": 21, "y": "2025", "dt": "2025-01-09"}, {"p": "ubereat", "d": 3, "h": 20, "y": "2025", "dt": "2025-01-09"}, {"p": "ubereat", "d": 1, "h": 23, "y": "2025", "dt": "2025-01-07"}, {"p": "ubereat", "d": 0, "h": 21, "y": "2025", "dt": "2025-01-06"}, {"p": "ubereat", "d": 0, "h": 21, "y": "2025", "dt": "2025-01-06"}, {"p": "ubereat", "d": 0, "h": 16, "y": "2025", "dt": "2025-01-06"}, {"p": "ubereat", "d": 6, "h": 22, "y": "2025", "dt": "2025-01-05"}, {"p": "ubereat", "d": 6, "h": 21, "y": "2025", "dt": "2025-01-05"}, {"p": "ubereat", "d": 3, "h": 20, "y": "2025", "dt": "2025-01-02"}, {"p": "foodpanda", "d": 5, "h": 23, "y": "2026", "dt": "2026-10-03"}, {"p": "foodpanda", "d": 4, "h": 22, "y": "2026", "dt": "2026-10-09"}, {"p": "foodpanda", "d": 0, "h": 21, "y": "2026", "dt": "2026-10-05"}, {"p": "foodpanda", "d": 5, "h": 23, "y": "2026", "dt": "2026-10-10"}, {"p": "foodpanda", "d": 0, "h": 18, "y": "2026", "dt": "2026-10-05"}, {"p": "foodpanda", "d": 3, "h": 23, "y": "2026", "dt": "2026-10-08"}, {"p": "foodpanda", "d": 3, "h": 18, "y": "2026", "dt": "2026-10-08"}, {"p": "foodpanda", "d": 0, "h": 17, "y": "2026", "dt": "2026-10-05"}, {"p": "foodpanda", "d": 0, "h": 23, "y": "2026", "dt": "2026-10-05"}, {"p": "foodpanda", "d": 0, "h": 16, "y": "2026", "dt": "2026-10-05"}, {"p": "foodpanda", "d": 0, "h": 22, "y": "2026", "dt": "2026-10-05"}, {"p": "foodpanda", "d": 0, "h": 23, "y": "2026", "dt": "2026-10-05"}, {"p": "foodpanda", "d": 0, "h": 22, "y": "2026", "dt": "2026-10-05"}, {"p": "foodpanda", "d": 0, "h": 23, "y": "2026", "dt": "2026-10-12"}, {"p": "foodpanda", "d": 3, "h": 22, "y": "2026", "dt": "2026-10-15"}, {"p": "foodpanda", "d": 3, "h": 15, "y": "2026", "dt": "2026-10-15"}, {"p": "foodpanda", "d": 5, "h": 15, "y": "2026", "dt": "2026-10-17"}, {"p": "foodpanda", "d": 4, "h": 21, "y": "2026", "dt": "2026-10-16"}, {"p": "foodpanda", "d": 4, "h": 19, "y": "2026", "dt": "2026-10-16"}, {"p": "foodpanda", "d": 5, "h": 22, "y": "2026", "dt": "2026-10-17"}, {"p": "foodpanda", "d": 4, "h": 22, "y": "2026", "dt": "2026-10-16"}, {"p": "foodpanda", "d": 6, "h": 22, "y": "2026", "dt": "2026-10-25"}, {"p": "foodpanda", "d": 0, "h": 12, "y": "2026", "dt": "2026-10-26"}, {"p": "foodpanda", "d": 5, "h": 21, "y": "2026", "dt": "2026-11-07"}, {"p": "foodpanda", "d": 2, "h": 21, "y": "2026", "dt": "2026-11-04"}, {"p": "foodpanda", "d": 5, "h": 22, "y": "2026", "dt": "2026-11-07"}, {"p": "foodpanda", "d": 5, "h": 13, "y": "2026", "dt": "2026-11-14"}, {"p": "foodpanda", "d": 4, "h": 18, "y": "2026", "dt": "2026-11-20"}, {"p": "foodpanda", "d": 4, "h": 21, "y": "2026", "dt": "2026-11-20"}, {"p": "foodpanda", "d": 5, "h": 20, "y": "2026", "dt": "2026-11-21"}, {"p": "foodpanda", "d": 6, "h": 22, "y": "2026", "dt": "2026-11-22"}, {"p": "foodpanda", "d": 5, "h": 11, "y": "2026", "dt": "2026-11-21"}, {"p": "foodpanda", "d": 0, "h": 21, "y": "2026", "dt": "2026-11-23"}, {"p": "foodpanda", "d": 3, "h": 20, "y": "2026", "dt": "2026-11-26"}, {"p": "foodpanda", "d": 2, "h": 22, "y": "2026", "dt": "2026-12-02"}, {"p": "foodpanda", "d": 2, "h": 20, "y": "2026", "dt": "2026-12-02"}, {"p": "foodpanda", "d": 2, "h": 21, "y": "2026", "dt": "2026-12-02"}, {"p": "foodpanda", "d": 0, "h": 19, "y": "2026", "dt": "2026-12-07"}], "years": ["2026", "2025"], "max_dt": "2026-12-07"}, "customer_bg": {"region": "臺南市永康區（門市所在地與周邊外送圈；平台未匯出個別顧客行政區/地址）", "age_gender": "Uber Eats / Foodpanda 基於個資保護，未匯出顧客年齡與性別欄位", "ue_repeat_summary": {"新客(1次)": 143, "回購客(2次以上)": 36}, "ue_repeat_freq": {"2 次": 24, "3 次": 6, "4 次": 4, "5 次": 1, "7 次": 1}, "ue_repeat_details": [{"name": "妤*妤", "orders": 7, "total_spend": 1536.0, "avg_ticket": 219.4, "items": "UE訂單檔未含單品明細"}, {"name": "紫**蔡", "orders": 5, "total_spend": 450.0, "avg_ticket": 90.0, "items": "UE訂單檔未含單品明細"}, {"name": "佳**楊", "orders": 4, "total_spend": 660.0, "avg_ticket": 165.0, "items": "UE訂單檔未含單品明細"}, {"name": "筠**鄭", "orders": 4, "total_spend": 550.0, "avg_ticket": 137.5, "items": "UE訂單檔未含單品明細"}, {"name": "玉**邱", "orders": 4, "total_spend": 375.0, "avg_ticket": 93.8, "items": "UE訂單檔未含單品明細"}, {"name": "T*******黃", "orders": 4, "total_spend": 270.0, "avg_ticket": 67.5, "items": "UE訂單檔未含單品明細"}, {"name": "宸**葉", "orders": 3, "total_spend": 590.0, "avg_ticket": 196.7, "items": "UE訂單檔未含單品明細"}, {"name": "鄭*羽", "orders": 3, "total_spend": 495.0, "avg_ticket": 165.0, "items": "UE訂單檔未含單品明細"}, {"name": "雅**薛", "orders": 3, "total_spend": 465.0, "avg_ticket": 155.0, "items": "UE訂單檔未含單品明細"}, {"name": "懿**柯", "orders": 3, "total_spend": 340.0, "avg_ticket": 113.3, "items": "UE訂單檔未含單品明細"}, {"name": "黎**曲", "orders": 3, "total_spend": 195.0, "avg_ticket": 65.0, "items": "UE訂單檔未含單品明細"}, {"name": "亭**黃", "orders": 3, "total_spend": 110.0, "avg_ticket": 36.7, "items": "UE訂單檔未含單品明細"}, {"name": "佳**黃", "orders": 2, "total_spend": 740.0, "avg_ticket": 370.0, "items": "UE訂單檔未含單品明細"}, {"name": "伃**戴", "orders": 2, "total_spend": 630.0, "avg_ticket": 315.0, "items": "UE訂單檔未含單品明細"}, {"name": "冠**陳", "orders": 2, "total_spend": 465.0, "avg_ticket": 232.5, "items": "UE訂單檔未含單品明細"}], "fp_pro": {"Pro 會員": 20, "非 Pro 會員": 18}, "fp_pay": {"CYBERSOURCE": 17, "未列/其他": 16, "LINE_PAY": 5}}, "top_items": {"all": {"by_year": {"2024": [{"item": "黑糖糕", "qty": 66}, {"item": "原味布朗尼", "qty": 34}, {"item": "甜米糕", "qty": 33}, {"item": "鮮奶布丁", "qty": 23}, {"item": "草莓奶酪", "qty": 22}], "2026": [{"item": "奶油烤年糕", "qty": 28}, {"item": "【古早味】迷你黑糖糕 (原味)", "qty": 20}, {"item": "【古早味】紫糯米(甜糯米)", "qty": 9}, {"item": "【圓型食物的誘惑】花生小湯圓", "qty": 6}, {"item": "鮮奶布丁", "qty": 6}]}, "by_month": {"2024-02": [{"item": "鮮奶布丁", "qty": 7}, {"item": "原味布朗尼", "qty": 5}, {"item": "豆漿布丁", "qty": 4}, {"item": "燕麥布朗尼", "qty": 2}], "2024-03": [{"item": "原味布朗尼", "qty": 29}, {"item": "黑糖糕", "qty": 18}, {"item": "草莓奶酪", "qty": 15}, {"item": "甜米糕", "qty": 8}, {"item": "鮮奶布丁", "qty": 6}], "2024-04": [{"item": "黑糖糕", "qty": 14}, {"item": "甜米糕", "qty": 8}, {"item": "草莓奶酪", "qty": 7}, {"item": "草莓布朗尼", "qty": 5}, {"item": "麵茶黑糖糕", "qty": 3}], "2024-05": [{"item": "黑糖糕", "qty": 23}, {"item": "甜米糕", "qty": 13}, {"item": "豆漿布丁", "qty": 10}, {"item": "炸湯圓", "qty": 9}, {"item": "鮮奶布丁", "qty": 5}], "2024-06": [{"item": "黑糖糕", "qty": 11}, {"item": "鮮奶布丁", "qty": 4}, {"item": "甜米糕", "qty": 4}, {"item": "麵茶黑糖糕", "qty": 3}, {"item": "炸湯圓", "qty": 1}], "2026-10": [{"item": "奶油烤年糕", "qty": 12}, {"item": "【古早味】迷你黑糖糕 (原味)", "qty": 10}, {"item": "【古早味】紫糯米(甜糯米)", "qty": 9}, {"item": "【圓型食物的誘惑】懂吃湯圓(原味花生)", "qty": 4}, {"item": "【圓型食物的誘惑】懂吃湯圓(原味芝麻)", "qty": 4}], "2026-11": [{"item": "奶油烤年糕", "qty": 9}, {"item": "【古早味】迷你黑糖糕 (原味)", "qty": 8}, {"item": "【圓型食物的誘惑】花生小湯圓", "qty": 6}, {"item": "鮮奶布丁", "qty": 5}, {"item": "【圓型食物的誘惑】包餡小湯圓 (芝麻)", "qty": 3}], "2026-12": [{"item": "奶油烤年糕", "qty": 7}, {"item": "【古早味】迷你黑糖糕 (原味)", "qty": 2}, {"item": "【熱飲】黑糖鮮奶", "qty": 1}, {"item": "巧克力芝麻蛋白飲", "qty": 1}]}}, "repeat": {"by_year": {}, "by_month": {}}}, "time_items": {"top5_slots": [{"slot": "週一 23:00", "total_qty": 8, "breakdown": {"【古早味】迷你黑糖糕 (原味)": 2, "【圓型食物的誘惑】花生小湯圓": 0, "奶油烤年糕": 0, "【圓型食物的誘惑】懂吃湯圓(原味芝麻)": 2, "【古早味】迷你黑糖糕 (芝麻)": 0, "鮮奶布丁": 0, "其他品項": 4}}, {"slot": "週一 21:00", "total_qty": 7, "breakdown": {"【古早味】迷你黑糖糕 (原味)": 2, "【圓型食物的誘惑】花生小湯圓": 1, "奶油烤年糕": 2, "【圓型食物的誘惑】懂吃湯圓(原味芝麻)": 0, "【古早味】迷你黑糖糕 (芝麻)": 1, "鮮奶布丁": 1}}, {"slot": "週六 11:00", "total_qty": 7, "breakdown": {"【古早味】迷你黑糖糕 (原味)": 0, "【圓型食物的誘惑】花生小湯圓": 4, "奶油烤年糕": 2, "【圓型食物的誘惑】懂吃湯圓(原味芝麻)": 0, "【古早味】迷你黑糖糕 (芝麻)": 0, "鮮奶布丁": 1}}, {"slot": "週五 21:00", "total_qty": 6, "breakdown": {"【古早味】迷你黑糖糕 (原味)": 1, "【圓型食物的誘惑】花生小湯圓": 1, "奶油烤年糕": 1, "【圓型食物的誘惑】懂吃湯圓(原味芝麻)": 0, "【古早味】迷你黑糖糕 (芝麻)": 0, "鮮奶布丁": 0, "其他品項": 3}}, {"slot": "週六 22:00", "total_qty": 6, "breakdown": {"【古早味】迷你黑糖糕 (原味)": 1, "【圓型食物的誘惑】花生小湯圓": 0, "奶油烤年糕": 0, "【圓型食物的誘惑】懂吃湯圓(原味芝麻)": 1, "【古早味】迷你黑糖糕 (芝麻)": 1, "鮮奶布丁": 0, "其他品項": 3}}], "top_item_names": ["【古早味】迷你黑糖糕 (原味)", "【圓型食物的誘惑】花生小湯圓", "奶油烤年糕", "【圓型食物的誘惑】懂吃湯圓(原味芝麻)", "【古早味】迷你黑糖糕 (芝麻)", "鮮奶布丁", "其他品項"], "slot_items": {"週一 12:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 33.3}, {"item": "【熱飲】黑糖鮮奶", "qty": 1, "pct": 33.3}, {"item": "奶油烤年糕", "qty": 1, "pct": 33.3}], "週一 16:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 33.3}, {"item": "奶油烤年糕", "qty": 1, "pct": 33.3}, {"item": "巧克力芝麻蛋白飲", "qty": 1, "pct": 33.3}], "週一 17:00": [{"item": "【古早味】紫糯米(甜糯米)", "qty": 1, "pct": 25.0}, {"item": "【獨家特別圓】包得不是金沙的湯圓", "qty": 1, "pct": 25.0}, {"item": "奶油烤年糕", "qty": 1, "pct": 25.0}, {"item": "豆漿布丁", "qty": 1, "pct": 25.0}], "週一 18:00": [{"item": "奶油烤年糕", "qty": 2, "pct": 50.0}, {"item": "【古早味】紫糯米(甜糯米)", "qty": 1, "pct": 25.0}, {"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 25.0}], "週一 19:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 33.3}, {"item": "奶油烤年糕", "qty": 1, "pct": 33.3}, {"item": "巧克力芝麻蛋白飲", "qty": 1, "pct": 33.3}], "週一 21:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 2, "pct": 28.6}, {"item": "奶油烤年糕", "qty": 2, "pct": 28.6}, {"item": "【古早味】迷你黑糖糕 (芝麻)", "qty": 1, "pct": 14.3}, {"item": "【圓型食物的誘惑】花生小湯圓", "qty": 1, "pct": 14.3}, {"item": "鮮奶布丁", "qty": 1, "pct": 14.3}], "週一 22:00": [{"item": "【古早味】紫糯米(甜糯米)", "qty": 1, "pct": 25.0}, {"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 25.0}, {"item": "【圓型食物的誘惑】薑汁湯圓(原味芝麻)", "qty": 1, "pct": 25.0}, {"item": "奶油烤年糕", "qty": 1, "pct": 25.0}], "週一 23:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 2, "pct": 25.0}, {"item": "【圓型食物的誘惑】懂吃湯圓(原味芝麻)", "qty": 2, "pct": 25.0}, {"item": "【平常也想吃】日式烤麻糬", "qty": 1, "pct": 12.5}, {"item": "【熱飲】黑糖鮮奶", "qty": 1, "pct": 12.5}, {"item": "巧克力奇亞籽蛋白飲", "qty": 1, "pct": 12.5}, {"item": "熬煮紅茶", "qty": 1, "pct": 12.5}], "週三 20:00": [{"item": "奶油烤年糕", "qty": 2, "pct": 100.0}], "週三 21:00": [{"item": "奶油烤年糕", "qty": 3, "pct": 60.0}, {"item": "【熱飲】黑糖鮮奶", "qty": 1, "pct": 20.0}, {"item": "鮮奶布丁", "qty": 1, "pct": 20.0}], "週三 22:00": [{"item": "奶油烤年糕", "qty": 2, "pct": 50.0}, {"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 25.0}, {"item": "【熱飲】黑糖鮮奶", "qty": 1, "pct": 25.0}], "週五 18:00": [{"item": "【圓型食物的誘惑】包餡小湯圓 (芝麻)", "qty": 3, "pct": 60.0}, {"item": "奶油烤年糕", "qty": 2, "pct": 40.0}], "週五 19:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 2, "pct": 50.0}, {"item": "【古早味】紫糯米(甜糯米)", "qty": 1, "pct": 25.0}, {"item": "【圓型食物的誘惑】懂吃湯圓(原味花生)", "qty": 1, "pct": 25.0}], "週五 21:00": [{"item": "【古早味】紫糯米(甜糯米)", "qty": 1, "pct": 16.7}, {"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 16.7}, {"item": "【圓型食物的誘惑】花生小湯圓", "qty": 1, "pct": 16.7}, {"item": "【圓型食物的誘惑】薑汁湯圓(原味芝麻)", "qty": 1, "pct": 16.7}, {"item": "【平常也想吃】日式烤麻糬", "qty": 1, "pct": 16.7}, {"item": "奶油烤年糕", "qty": 1, "pct": 16.7}], "週五 22:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 33.3}, {"item": "【獨家特別圓】包得不是金沙的湯圓", "qty": 1, "pct": 33.3}, {"item": "鮮奶布丁", "qty": 1, "pct": 33.3}], "週六 11:00": [{"item": "【圓型食物的誘惑】花生小湯圓", "qty": 4, "pct": 57.1}, {"item": "奶油烤年糕", "qty": 2, "pct": 28.6}, {"item": "鮮奶布丁", "qty": 1, "pct": 14.3}], "週六 13:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 2, "pct": 40.0}, {"item": "【熱飲】黑糖鮮奶", "qty": 1, "pct": 20.0}, {"item": "懷舊紫米糕（盒裝）", "qty": 1, "pct": 20.0}, {"item": "鮮奶布丁", "qty": 1, "pct": 20.0}], "週六 15:00": [{"item": "奶油烤年糕", "qty": 2, "pct": 50.0}, {"item": "【古早味】紫糯米(甜糯米)", "qty": 1, "pct": 25.0}, {"item": "【圓型食物的誘惑】懂吃湯圓(原味芝麻)", "qty": 1, "pct": 25.0}], "週六 20:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 25.0}, {"item": "【古早味】迷你黑糖糕 (麵茶)", "qty": 1, "pct": 25.0}, {"item": "【圓型食物的誘惑】包餡小湯圓 (綜合)", "qty": 1, "pct": 25.0}, {"item": "奶油烤年糕", "qty": 1, "pct": 25.0}], "週六 21:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 50.0}, {"item": "鮮奶布丁", "qty": 1, "pct": 50.0}], "週六 22:00": [{"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 16.7}, {"item": "【古早味】迷你黑糖糕 (芝麻)", "qty": 1, "pct": 16.7}, {"item": "【圓型食物的誘惑】懂吃湯圓(原味芝麻)", "qty": 1, "pct": 16.7}, {"item": "【圓型食物的誘惑】薑汁湯圓(原味芝麻)", "qty": 1, "pct": 16.7}, {"item": "巧克力奇亞籽蛋白飲", "qty": 1, "pct": 16.7}, {"item": "懷舊紫米糕（盒裝）", "qty": 1, "pct": 16.7}], "週六 23:00": [{"item": "【圓型食物的誘惑】懂吃湯圓(原味花生)", "qty": 2, "pct": 33.3}, {"item": "【古早味】紫糯米(甜糯米)", "qty": 1, "pct": 16.7}, {"item": "【古早味】迷你黑糖糕 (芝麻)", "qty": 1, "pct": 16.7}, {"item": "【平常也想吃】日式烤麻糬", "qty": 1, "pct": 16.7}, {"item": "熬煮奶茶", "qty": 1, "pct": 16.7}], "週四 15:00": [{"item": "【圓型食物的誘惑】懂吃湯圓(原味花生)", "qty": 1, "pct": 33.3}, {"item": "奶油烤年糕", "qty": 1, "pct": 33.3}, {"item": "巧克力奇亞籽蛋白飲", "qty": 1, "pct": 33.3}], "週四 18:00": [{"item": "【古早味】紫糯米(甜糯米)", "qty": 1, "pct": 33.3}, {"item": "【古早味】迷你黑糖糕 (肉桂)", "qty": 1, "pct": 33.3}, {"item": "奶油烤年糕", "qty": 1, "pct": 33.3}], "週四 20:00": [{"item": "【升級版】Do buy 布朗尼 （單個）", "qty": 2, "pct": 66.7}, {"item": "【古早味】迷你黑糖糕 (原味)", "qty": 1, "pct": 33.3}], "週四 22:00": [{"item": "【古早味】紫糯米(甜糯米)", "qty": 1, "pct": 50.0}, {"item": "【獨家特別圓】包得不是金沙的湯圓", "qty": 1, "pct": 50.0}], "週四 23:00": [{"item": "Brewed Black Tea", "qty": 1, "pct": 50.0}, {"item": "Traditional Mini Brown Sugar Cake (Original Flavor)", "qty": 1, "pct": 50.0}], "週日 22:00": [{"item": "奶油烤年糕", "qty": 2, "pct": 33.3}, {"item": "【古早味】迷你黑糖糕 (肉桂)", "qty": 1, "pct": 16.7}, {"item": "【古早味】迷你黑糖糕 (芝麻)", "qty": 1, "pct": 16.7}, {"item": "【平常也想吃】日式烤麻糬", "qty": 1, "pct": 16.7}, {"item": "熬煮紅茶", "qty": 1, "pct": 16.7}]}}, "products": [{"product_id": "P01", "product_name": "焦糖布丁", "batch_yield": 10, "單份食材成本": 15.97, "packaging_cost_per_unit": 8, "labor_cost_per_unit": 10, "目前售價": 65}, {"product_id": "P02", "product_name": "古早味黑糖糕", "batch_yield": 12, "單份食材成本": 5.32, "packaging_cost_per_unit": 6, "labor_cost_per_unit": 8, "目前售價": 60}, {"product_id": "P03", "product_name": "濃郁布朗尼", "batch_yield": 8, "單份食材成本": 26.35, "packaging_cost_per_unit": 10, "labor_cost_per_unit": 12, "目前售價": 95}], "ingredients": [{"ingredient_id": "ING01", "name": "鮮奶", "unit": "ml", "purchase_qty": 1000, "purchase_price": 95, "可用率(%)": 100.0, "有效可用量": 1000.0, "單位實質成本": 0.095, "note": "1L 盒裝鮮奶"}, {"ingredient_id": "ING02", "name": "動物性鮮奶油", "unit": "ml", "purchase_qty": 1000, "purchase_price": 260, "可用率(%)": 98.0, "有效可用量": 980.0, "單位實質成本": 0.2653, "note": "1L 鮮奶油"}, {"ingredient_id": "ING03", "name": "雞蛋", "unit": "g", "purchase_qty": 600, "purchase_price": 75, "可用率(%)": 88.0, "有效可用量": 528.0, "單位實質成本": 0.142, "note": "約10顆去殼後重量"}, {"ingredient_id": "ING04", "name": "細砂糖", "unit": "g", "purchase_qty": 1000, "purchase_price": 45, "可用率(%)": 100.0, "有效可用量": 1000.0, "單位實質成本": 0.045, "note": "1kg 台糖細砂"}, {"ingredient_id": "ING05", "name": "沖繩黑糖", "unit": "g", "purchase_qty": 600, "purchase_price": 110, "可用率(%)": 100.0, "有效可用量": 600.0, "單位實質成本": 0.1833, "note": "600g 袋裝"}, {"ingredient_id": "ING06", "name": "低筋麵粉", "unit": "g", "purchase_qty": 1000, "purchase_price": 55, "可用率(%)": 98.0, "有效可用量": 980.0, "單位實質成本": 0.0561, "note": "1kg 過篩耗損2%"}, {"ingredient_id": "ING07", "name": "樹薯粉(太白粉)", "unit": "g", "purchase_qty": 500, "purchase_price": 45, "可用率(%)": 98.0, "有效可用量": 490.0, "單位實質成本": 0.0918, "note": "500g"}, {"ingredient_id": "ING08", "name": "苦甜巧克力(70%)", "unit": "g", "purchase_qty": 1000, "purchase_price": 480, "可用率(%)": 98.0, "有效可用量": 980.0, "單位實質成本": 0.4898, "note": "1kg 調溫巧克力"}, {"ingredient_id": "ING09", "name": "無鹽奶油", "unit": "g", "purchase_qty": 454, "purchase_price": 185, "可用率(%)": 98.0, "有效可用量": 444.9, "單位實質成本": 0.4158, "note": "1磅裝奶油"}, {"ingredient_id": "ING10", "name": "可可粉", "unit": "g", "purchase_qty": 500, "purchase_price": 240, "可用率(%)": 98.0, "有效可用量": 490.0, "單位實質成本": 0.4898, "note": "500g 無糖可可粉"}, {"ingredient_id": "ING11", "name": "香草莢醬", "unit": "g", "purchase_qty": 100, "purchase_price": 320, "可用率(%)": 95.0, "有效可用量": 95.0, "單位實質成本": 3.3684, "note": "100g 瓶裝"}, {"ingredient_id": "ING12", "name": "泡打粉", "unit": "g", "purchase_qty": 100, "purchase_price": 40, "可用率(%)": 100.0, "有效可用量": 100.0, "單位實質成本": 0.4, "note": "100g"}], "recipe_details": [{"product_id": "P01", "product_name": "焦糖布丁", "ingredient_id": "ING01", "name": "鮮奶", "unit": "ml", "qty_per_batch": 500, "batch_yield": 10, "單份用量": 50.0, "ingredient_cost_per_batch": 47.5, "單份食材成本": 4.75, "成本佔比(%)": 29.7}, {"product_id": "P01", "product_name": "焦糖布丁", "ingredient_id": "ING02", "name": "動物性鮮奶油", "unit": "ml", "qty_per_batch": 200, "batch_yield": 10, "單份用量": 20.0, "ingredient_cost_per_batch": 53.06122448979592, "單份食材成本": 5.31, "成本佔比(%)": 33.2}, {"product_id": "P01", "product_name": "焦糖布丁", "ingredient_id": "ING03", "name": "雞蛋", "unit": "g", "qty_per_batch": 250, "batch_yield": 10, "單份用量": 25.0, "ingredient_cost_per_batch": 35.51136363636364, "單份食材成本": 3.55, "成本佔比(%)": 22.2}, {"product_id": "P01", "product_name": "焦糖布丁", "ingredient_id": "ING04", "name": "細砂糖", "unit": "g", "qty_per_batch": 150, "batch_yield": 10, "單份用量": 15.0, "ingredient_cost_per_batch": 6.75, "單份食材成本": 0.68, "成本佔比(%)": 4.3}, {"product_id": "P01", "product_name": "焦糖布丁", "ingredient_id": "ING11", "name": "香草莢醬", "unit": "g", "qty_per_batch": 5, "batch_yield": 10, "單份用量": 0.5, "ingredient_cost_per_batch": 16.842105263157894, "單份食材成本": 1.68, "成本佔比(%)": 10.5}, {"product_id": "P02", "product_name": "古早味黑糖糕", "ingredient_id": "ING05", "name": "沖繩黑糖", "unit": "g", "qty_per_batch": 220, "batch_yield": 12, "單份用量": 18.33, "ingredient_cost_per_batch": 40.33333333333333, "單份食材成本": 3.36, "成本佔比(%)": 63.2}, {"product_id": "P02", "product_name": "古早味黑糖糕", "ingredient_id": "ING06", "name": "低筋麵粉", "unit": "g", "qty_per_batch": 250, "batch_yield": 12, "單份用量": 20.83, "ingredient_cost_per_batch": 14.03061224489796, "單份食材成本": 1.17, "成本佔比(%)": 22.0}, {"product_id": "P02", "product_name": "古早味黑糖糕", "ingredient_id": "ING07", "name": "樹薯粉(太白粉)", "unit": "g", "qty_per_batch": 60, "batch_yield": 12, "單份用量": 5.0, "ingredient_cost_per_batch": 5.510204081632653, "單份食材成本": 0.46, "成本佔比(%)": 8.6}, {"product_id": "P02", "product_name": "古早味黑糖糕", "ingredient_id": "ING12", "name": "泡打粉", "unit": "g", "qty_per_batch": 10, "batch_yield": 12, "單份用量": 0.83, "ingredient_cost_per_batch": 4.0, "單份食材成本": 0.33, "成本佔比(%)": 6.2}, {"product_id": "P03", "product_name": "濃郁布朗尼", "ingredient_id": "ING08", "name": "苦甜巧克力(70%)", "unit": "g", "qty_per_batch": 200, "batch_yield": 8, "單份用量": 25.0, "ingredient_cost_per_batch": 97.95918367346938, "單份食材成本": 12.24, "成本佔比(%)": 46.4}, {"product_id": "P03", "product_name": "濃郁布朗尼", "ingredient_id": "ING09", "name": "無鹽奶油", "unit": "g", "qty_per_batch": 150, "batch_yield": 8, "單份用量": 18.75, "ingredient_cost_per_batch": 62.370763283286884, "單份食材成本": 7.8, "成本佔比(%)": 29.6}, {"product_id": "P03", "product_name": "濃郁布朗尼", "ingredient_id": "ING03", "name": "雞蛋", "unit": "g", "qty_per_batch": 180, "batch_yield": 8, "單份用量": 22.5, "ingredient_cost_per_batch": 25.56818181818182, "單份食材成本": 3.2, "成本佔比(%)": 12.1}, {"product_id": "P03", "product_name": "濃郁布朗尼", "ingredient_id": "ING04", "name": "細砂糖", "unit": "g", "qty_per_batch": 140, "batch_yield": 8, "單份用量": 17.5, "ingredient_cost_per_batch": 6.3, "單份食材成本": 0.79, "成本佔比(%)": 3.0}, {"product_id": "P03", "product_name": "濃郁布朗尼", "ingredient_id": "ING06", "name": "低筋麵粉", "unit": "g", "qty_per_batch": 70, "batch_yield": 8, "單份用量": 8.75, "ingredient_cost_per_batch": 3.9285714285714284, "單份食材成本": 0.49, "成本佔比(%)": 1.9}, {"product_id": "P03", "product_name": "濃郁布朗尼", "ingredient_id": "ING10", "name": "可可粉", "unit": "g", "qty_per_batch": 30, "batch_yield": 8, "單份用量": 3.75, "ingredient_cost_per_batch": 14.693877551020408, "單份食材成本": 1.84, "成本佔比(%)": 7.0}], "recent_ue_orders": [{"訂單 ID": "6B4F6", "日期": "10/16/2025", "時間": "5:24 PM", "顧客": "芯**黃", "履行方式": "外送 Uber Eats", "問題": "", "金額": 160.0}, {"訂單 ID": "92FB7", "日期": "10/16/2025", "時間": "3:03 PM", "顧客": "君**黃", "履行方式": "外送 Uber Eats", "問題": "", "金額": 120.0}, {"訂單 ID": "C9E08", "日期": "10/15/2025", "時間": "11:50 PM", "顧客": "家**朱", "履行方式": "外送 Uber Eats", "問題": "", "金額": 60.0}, {"訂單 ID": "3CBC1", "日期": "10/14/2025", "時間": "11:25 PM", "顧客": "儀**施", "履行方式": "外送 Uber Eats", "問題": "", "金額": 125.0}, {"訂單 ID": "F25FA", "日期": "10/14/2025", "時間": "11:19 PM", "顧客": "。*楊", "履行方式": "外送 Uber Eats", "問題": "", "金額": 325.0}, {"訂單 ID": "BE996", "日期": "10/13/2025", "時間": "10:18 PM", "顧客": "玉**沈", "履行方式": "外送 Uber Eats", "問題": "", "金額": 65.0}, {"訂單 ID": "2EEF8", "日期": "10/12/2025", "時間": "11:53 PM", "顧客": "小**吳", "履行方式": "外送 Uber Eats", "問題": "", "金額": 290.0}, {"訂單 ID": "1F529", "日期": "10/12/2025", "時間": "11:27 PM", "顧客": "王*子", "履行方式": "外送 Uber Eats", "問題": "", "金額": 110.0}, {"訂單 ID": "7B5FB", "日期": "10/12/2025", "時間": "10:31 PM", "顧客": "M*********H", "履行方式": "外送 Uber Eats", "問題": "", "金額": 200.0}, {"訂單 ID": "B6A7D", "日期": "10/12/2025", "時間": "10:19 PM", "顧客": "Y**c", "履行方式": "外送 Uber Eats", "問題": "", "金額": 105.0}, {"訂單 ID": "DB574", "日期": "10/12/2025", "時間": "9:18 PM", "顧客": "N****Y", "履行方式": "外送 Uber Eats", "問題": "", "金額": 190.0}, {"訂單 ID": "DB60D", "日期": "10/12/2025", "時間": "6:02 PM", "顧客": "T*******黃", "履行方式": "外送 Uber Eats", "問題": "", "金額": 60.0}, {"訂單 ID": "3A13B", "日期": "10/12/2025", "時間": "5:53 PM", "顧客": "君**黃", "履行方式": "外送 Uber Eats", "問題": "", "金額": 205.0}, {"訂單 ID": "9E464", "日期": "10/12/2025", "時間": "4:50 PM", "顧客": "芯**黃", "履行方式": "外送 Uber Eats", "問題": "", "金額": 245.0}, {"訂單 ID": "6D3C3", "日期": "10/12/2025", "時間": "4:07 PM", "顧客": "L****H", "履行方式": "外送 Uber Eats", "問題": "", "金額": 135.0}, {"訂單 ID": "B9266", "日期": "10/12/2025", "時間": "2:28 PM", "顧客": "玉**邱", "履行方式": "外送 Uber Eats", "問題": "", "金額": 250.0}, {"訂單 ID": "D0385", "日期": "10/12/2025", "時間": "2:25 PM", "顧客": "麗**蔡", "履行方式": "外送 Uber Eats", "問題": "", "金額": 245.0}, {"訂單 ID": "50939", "日期": "10/12/2025", "時間": "12:05 PM", "顧客": "恆**陳", "履行方式": "外送 Uber Eats", "問題": "", "金額": 330.0}, {"訂單 ID": "32D5C", "日期": "10/9/2025", "時間": "11:05 PM", "顧客": "怡**陳", "履行方式": "外送 Uber Eats", "問題": "", "金額": 255.0}, {"訂單 ID": "34578", "日期": "10/2/2025", "時間": "11:27 PM", "顧客": "佳**沈", "履行方式": "外送 Uber Eats", "問題": "", "金額": 145.0}, {"訂單 ID": "4EA82", "日期": "10/2/2025", "時間": "2:40 PM", "顧客": "黎**曲", "履行方式": "外送 Uber Eats", "問題": "", "金額": 195.0}, {"訂單 ID": "54F06", "日期": "10/1/2025", "時間": "11:25 PM", "顧客": "芷**林", "履行方式": "外送 Uber Eats", "問題": "", "金額": 60.0}, {"訂單 ID": "4EF75", "日期": "9/30/2025", "時間": "11:15 PM", "顧客": "H*********L", "履行方式": "外送 Uber Eats", "問題": "已取消", "金額": 0.0}, {"訂單 ID": "2D3B2", "日期": "9/30/2025", "時間": "10:29 PM", "顧客": "韶**戴", "履行方式": "外送 Uber Eats", "問題": "", "金額": 150.0}, {"訂單 ID": "CC8BE", "日期": "9/30/2025", "時間": "2:49 PM", "顧客": "毓**張", "履行方式": "外送 Uber Eats", "問題": "", "金額": 105.0}, {"訂單 ID": "1DDCA", "日期": "9/29/2025", "時間": "2:12 PM", "顧客": "黎**曲", "履行方式": "外送 Uber Eats", "問題": "已錯過", "金額": 0.0}, {"訂單 ID": "7E3A5", "日期": "9/29/2025", "時間": "1:59 PM", "顧客": "黎**曲", "履行方式": "外送 Uber Eats", "問題": "已錯過", "金額": 0.0}, {"訂單 ID": "74560", "日期": "9/28/2025", "時間": "5:34 PM", "顧客": "卉**江", "履行方式": "外送 Uber Eats", "問題": "", "金額": 110.0}, {"訂單 ID": "029BA", "日期": "9/28/2025", "時間": "4:45 PM", "顧客": "順**鄭", "履行方式": "外送 Uber Eats", "問題": "", "金額": 300.0}, {"訂單 ID": "97B18", "日期": "9/27/2025", "時間": "11:55 PM", "顧客": "霹*******波", "履行方式": "外送 Uber Eats", "問題": "", "金額": 60.0}, {"訂單 ID": "88E4E", "日期": "9/27/2025", "時間": "11:43 PM", "顧客": "敏**吳", "履行方式": "外送 Uber Eats", "問題": "", "金額": 305.0}, {"訂單 ID": "ACDB7", "日期": "9/27/2025", "時間": "11:30 PM", "顧客": "陳*陳", "履行方式": "外送 Uber Eats", "問題": "", "金額": 200.0}, {"訂單 ID": "EB8A0", "日期": "9/27/2025", "時間": "8:19 PM", "顧客": "姿**王", "履行方式": "外送 Uber Eats", "問題": "已錯過", "金額": 0.0}, {"訂單 ID": "968C7", "日期": "9/27/2025", "時間": "12:25 AM", "顧客": "宛**劉", "履行方式": "外送 Uber Eats", "問題": "", "金額": 200.0}, {"訂單 ID": "DA63F", "日期": "9/26/2025", "時間": "10:31 PM", "顧客": "J*****J", "履行方式": "外送 Uber Eats", "問題": "", "金額": 155.0}, {"訂單 ID": "A8936", "日期": "9/26/2025", "時間": "6:05 PM", "顧客": "陳*潔", "履行方式": "外送 Uber Eats", "問題": "", "金額": 160.0}, {"訂單 ID": "6B8FE", "日期": "9/25/2025", "時間": "11:49 PM", "顧客": "宛**劉", "履行方式": "外送 Uber Eats", "問題": "", "金額": 155.0}, {"訂單 ID": "8F61E", "日期": "9/25/2025", "時間": "3:38 PM", "顧客": "冠**陳", "履行方式": "外送 Uber Eats", "問題": "", "金額": 265.0}, {"訂單 ID": "93336", "日期": "9/24/2025", "時間": "11:20 PM", "顧客": "亞**陳", "履行方式": "外送 Uber Eats", "問題": "", "金額": 130.0}, {"訂單 ID": "B4B7B", "日期": "9/24/2025", "時間": "10:36 PM", "顧客": "舜**鄭", "履行方式": "外送 Uber Eats", "問題": "", "金額": 170.0}, {"訂單 ID": "E262E", "日期": "9/22/2025", "時間": "9:57 PM", "顧客": "晴*阳", "履行方式": "外送 Uber Eats", "問題": "", "金額": 200.0}, {"訂單 ID": "CC6F7", "日期": "9/22/2025", "時間": "5:34 PM", "顧客": "珈**何", "履行方式": "外送 Uber Eats", "問題": "", "金額": 190.0}, {"訂單 ID": "97701", "日期": "9/22/2025", "時間": "5:26 PM", "顧客": "T*******黃", "履行方式": "外送 Uber Eats", "問題": "", "金額": 60.0}, {"訂單 ID": "9F490", "日期": "9/18/2025", "時間": "9:41 PM", "顧客": "珮*珮", "履行方式": "外送 Uber Eats", "問題": "", "金額": 150.0}, {"訂單 ID": "61DDE", "日期": "9/18/2025", "時間": "5:39 PM", "顧客": "T*******黃", "履行方式": "外送 Uber Eats", "問題": "已錯過", "金額": 0.0}, {"訂單 ID": "F6AEB", "日期": "9/18/2025", "時間": "5:26 PM", "顧客": "雅**陳", "履行方式": "外送 Uber Eats", "問題": "已錯過", "金額": 0.0}, {"訂單 ID": "B0F67", "日期": "9/17/2025", "時間": "7:21 PM", "顧客": "洧**黃", "履行方式": "外送 Uber Eats", "問題": "已錯過", "金額": 0.0}, {"訂單 ID": "13538", "日期": "9/15/2025", "時間": "11:26 PM", "顧客": "妤*妤", "履行方式": "外送 Uber Eats", "問題": "", "金額": 150.0}, {"訂單 ID": "EEDF7", "日期": "9/15/2025", "時間": "2:21 PM", "顧客": "S****C", "履行方式": "外送 Uber Eats", "問題": "", "金額": 200.0}, {"訂單 ID": "31D84", "日期": "9/13/2025", "時間": "10:40 PM", "顧客": "楷**鄭", "履行方式": "外送 Uber Eats", "問題": "", "金額": 200.0}, {"訂單 ID": "EF31E", "日期": "9/13/2025", "時間": "9:40 PM", "顧客": "昱**劉", "履行方式": "外送 Uber Eats", "問題": "", "金額": 95.0}, {"訂單 ID": "52AB7", "日期": "9/13/2025", "時間": "8:49 PM", "顧客": "書**郭", "履行方式": "外送 Uber Eats", "問題": "", "金額": 165.0}, {"訂單 ID": "3D926", "日期": "9/12/2025", "時間": "11:16 PM", "顧客": "懿**柯", "履行方式": "外送 Uber Eats", "問題": "", "金額": 125.0}, {"訂單 ID": "257BE", "日期": "9/12/2025", "時間": "10:13 PM", "顧客": "銀**千", "履行方式": "外送 Uber Eats", "問題": "", "金額": 180.0}, {"訂單 ID": "4E564", "日期": "9/12/2025", "時間": "9:26 PM", "顧客": "亭**黃", "履行方式": "外送 Uber Eats", "問題": "", "金額": 110.0}, {"訂單 ID": "193EE", "日期": "9/12/2025", "時間": "9:25 PM", "顧客": "水*陳", "履行方式": "外送 Uber Eats", "問題": "", "金額": 200.0}, {"訂單 ID": "2BB25", "日期": "9/12/2025", "時間": "9:14 PM", "顧客": "P***P", "履行方式": "外送 Uber Eats", "問題": "", "金額": 200.0}, {"訂單 ID": "CBA50", "日期": "9/12/2025", "時間": "5:51 PM", "顧客": "卓**胡", "履行方式": "外送 Uber Eats", "問題": "", "金額": 300.0}, {"訂單 ID": "367FA", "日期": "9/11/2025", "時間": "11:41 PM", "顧客": "嘉**杜", "履行方式": "外送 Uber Eats", "問題": "", "金額": 155.0}, {"訂單 ID": "778DD", "日期": "9/11/2025", "時間": "9:45 PM", "顧客": "品**戴", "履行方式": "外送 Uber Eats", "問題": "", "金額": 160.0}]};
+    const CHARTS = {};
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function fmt(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+
+    function initChannelFilters() {
+      const yearSel = document.getElementById('overviewYearFilter');
+      const years = [...new Set(DATA.monthly_records.map(r => r.year))].sort().reverse();
+      years.forEach(y => {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y + ' 年';
+        yearSel.appendChild(opt);
+      });
+
+      const box = document.getElementById('channelFilters');
+      DATA.channels.forEach(([key, label]) => {
+        const lbl = document.createElement('label');
+        lbl.className = 'chk-pill';
+        lbl.innerHTML = `<input type="checkbox" value="${key}" checked onchange="renderOverview()"> ${label}`;
+        box.appendChild(lbl);
+      });
+    }
+
+    function getCheckedValues(containerId) {
+      return Array.from(document.querySelectorAll(`#${containerId} input:checked`)).map(i => i.value);
+    }
+
+    function renderOverview() {
+      const selectedYear = document.getElementById('overviewYearFilter').value;
+      const metrics = getCheckedValues('metricFilters');
+      const channels = getCheckedValues('channelFilters');
+      const filtered = DATA.monthly_records.filter(r =>
+        channels.includes(r.channel) && (selectedYear === 'ALL' || r.year === selectedYear)
+      );
+
+      const totRev = filtered.reduce((s, r) => s + r.revenue, 0);
+      const totCost = filtered.reduce((s, r) => s + r.cost, 0);
+      const totProfit = filtered.reduce((s, r) => s + r.profit, 0);
+      const totOrders = filtered.reduce((s, r) => s + r.orders, 0);
+
+      const kpiCards = [
+        { show: true, label: '已選管道總訂單/份數', value: totOrders.toLocaleString('en-US') + ' 筆', sub: `已選 ${channels.length} 個銷售管道` },
+        { show: metrics.includes('revenue'), label: '總營業額', value: fmt(totRev), sub: totOrders ? `平均每筆 ${fmt(totRev / totOrders)}` : '尚無資料' },
+        { show: metrics.includes('profit'), label: '總利潤（實拿金額）', value: fmt(totProfit), sub: totRev ? `實拿率 ${(totProfit / totRev * 100).toFixed(1)}%` : '-' },
+        { show: metrics.includes('cost'), label: '總成本（平台費/支出）', value: fmt(totCost), sub: totRev ? `費用率 ${(totCost / totRev * 100).toFixed(1)}%` : '-' },
+      ].filter(c => c.show);
+
+      document.getElementById('kpi-grid').innerHTML = kpiCards.map(c => `
+        <div class="kpi"><div class="label">${c.label}</div><div class="value">${c.value}</div><div class="sub">${c.sub}</div></div>
+      `).join('');
+
+      const byMonth = {};
+      filtered.forEach(r => {
+        if (!byMonth[r.ym]) byMonth[r.ym] = { revenue: 0, profit: 0, cost: 0 };
+        byMonth[r.ym].revenue += r.revenue;
+        byMonth[r.ym].profit += r.profit;
+        byMonth[r.ym].cost += r.cost;
+      });
+      const months = Object.keys(byMonth).sort();
+      const datasets = [];
+      if (metrics.includes('revenue')) datasets.push({ label: '營業額', data: months.map(m => byMonth[m].revenue), backgroundColor: '#c86d3b' });
+      if (metrics.includes('profit')) datasets.push({ label: '利潤(實拿)', data: months.map(m => byMonth[m].profit), backgroundColor: '#2e7d5b' });
+      if (metrics.includes('cost')) datasets.push({ label: '成本(費用)', data: months.map(m => byMonth[m].cost), backgroundColor: '#d9a441' });
+
+      if (CHARTS.overviewMonthly) CHARTS.overviewMonthly.destroy();
+      CHARTS.overviewMonthly = new Chart(document.getElementById('overviewMonthlyChart'), {
+        type: 'bar',
+        data: { labels: months, datasets },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      const byCh = {};
+      DATA.channels.forEach(([k, lbl]) => byCh[k] = { label: lbl, revenue: 0, profit: 0, cost: 0 });
+      filtered.forEach(r => {
+        if (byCh[r.channel]) {
+          byCh[r.channel].revenue += r.revenue;
+          byCh[r.channel].profit += r.profit;
+          byCh[r.channel].cost += r.cost;
+        }
+      });
+      const chKeys = channels.filter(k => byCh[k]);
+      const chDatasets = [];
+      if (metrics.includes('revenue')) chDatasets.push({ label: '營業額', data: chKeys.map(k => byCh[k].revenue), backgroundColor: '#c86d3b' });
+      if (metrics.includes('profit')) chDatasets.push({ label: '利潤(實拿)', data: chKeys.map(k => byCh[k].profit), backgroundColor: '#2e7d5b' });
+      if (metrics.includes('cost')) chDatasets.push({ label: '成本(費用)', data: chKeys.map(k => byCh[k].cost), backgroundColor: '#d9a441' });
+
+      if (CHARTS.channelCompare) CHARTS.channelCompare.destroy();
+      CHARTS.channelCompare = new Chart(document.getElementById('channelCompareChart'), {
+        type: 'bar',
+        data: { labels: chKeys.map(k => byCh[k].label), datasets: chDatasets },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    function initHeatmapRanges() {
+      const sel = document.getElementById('heatmapRange');
+      (DATA.heatmap.years || []).forEach(y => {
+        const opt = document.createElement('option');
+        opt.value = 'year:' + y;
+        opt.textContent = y + ' 年';
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderHeatmap() {
+      const p = document.getElementById('heatmapPlatform').value;
+      const range = document.getElementById('heatmapRange').value;
+      const maxDtStr = DATA.heatmap.max_dt;
+      const maxDt = maxDtStr ? new Date(maxDtStr + 'T00:00:00') : new Date();
+
+      let cutoffStr = '';
+      if (range === '1m' || range === '3m' || range === '6m') {
+        const daysBack = range === '1m' ? 30 : (range === '3m' ? 90 : 180);
+        const c = new Date(maxDt.getTime() - daysBack * 86400000);
+        cutoffStr = c.toISOString().slice(0, 10);
+      }
+
+      const grid = Array.from({ length: 7 }, () => Array(24).fill(0));
+      let count = 0;
+      (DATA.heatmap.orders || []).forEach(o => {
+        if (p !== 'all' && o.p !== p) return;
+        if (range.startsWith('year:')) {
+          if (o.y !== range.slice(5)) return;
+        } else if (cutoffStr) {
+          if (o.dt < cutoffStr) return;
+        }
+        grid[o.d][o.h] += 1;
+        count += 1;
+      });
+
+      document.getElementById('heatmapSummaryBadge').textContent = `共 ${count} 筆訂單`;
+
+      const days = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
+      let maxVal = 1;
+      grid.forEach(row => row.forEach(v => { if (v > maxVal) maxVal = v; }));
+
+      let html = '<table class="heatmap"><thead><tr><th>星期 \ 時段</th>';
+      for (let h = 0; h < 24; h++) html += `<th>${h}</th>`;
+      html += '</tr></thead><tbody>';
+      grid.forEach((row, d) => {
+        html += `<tr><th>${days[d]}</th>`;
+        row.forEach((v, h) => {
+          const alpha = v === 0 ? 0.03 : (0.15 + 0.85 * (v / maxVal));
+          const bg = `rgba(200, 109, 59, ${alpha.toFixed(2)})`;
+          const txt = v > 0 ? v : '';
+          html += `<td class="cell" style="background:${bg};cursor:pointer;" onclick="selectSlotFromHeatmap('${days[d]}', ${h})" title="${days[d]} ${h}:00 - ${v} 筆訂單（點擊查看品項）">${txt}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      document.getElementById('heatmapContainer').innerHTML = html;
+    }
+
+    function renderCustomerBg() {
+      const bg = DATA.customer_bg;
+      document.getElementById('customerBgNote').innerHTML =
+        `<strong>地區：</strong>${bg.region}<br><strong>年齡 / 性別：</strong>${bg.age_gender}`;
+
+      new Chart(document.getElementById('ueRepeatChart'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(bg.ue_repeat_summary),
+          datasets: [{ data: Object.values(bg.ue_repeat_summary), backgroundColor: ['#c86d3b', '#2e7d5b'] }]
+        },
+        options: { plugins: { legend: { position: 'bottom' } } }
+      });
+
+      new Chart(document.getElementById('ueRepeatFreqChart'), {
+        type: 'bar',
+        data: {
+          labels: Object.keys(bg.ue_repeat_freq),
+          datasets: [{ label: '舊客人數', data: Object.values(bg.ue_repeat_freq), backgroundColor: '#2e7d5b' }]
+        },
+        options: { plugins: { legend: { display: false } } }
+      });
+
+      document.querySelector('#repeatCustTable tbody').innerHTML = bg.ue_repeat_details.map(r => `
+        <tr>
+          <td class="left"><strong>${r.name}</strong></td>
+          <td>${r.orders} 次</td>
+          <td>$${r.total_spend.toLocaleString('en-US')}</td>
+          <td>$${r.avg_ticket}</td>
+          <td class="left" style="color:var(--muted);">${r.items}</td>
+        </tr>
+      `).join('');
+    }
+
+    function populateTopPeriodValues() {
+      const custMode = document.getElementById('topCustomerMode').value;
+      const mode = document.getElementById('topPeriodMode').value;
+      const sel = document.getElementById('topPeriodValue');
+      const bucket = DATA.top_items[custMode] || { by_year: {}, by_month: {} };
+      const keys = Object.keys(mode === 'year' ? bucket.by_year : bucket.by_month).sort().reverse();
+      sel.innerHTML = keys.length
+        ? keys.map(k => `<option value="${k}">${k}</option>`).join('')
+        : '<option value="">尚無符合資料</option>';
+      renderTopItems();
+    }
+
+    function renderTopItems() {
+      const custMode = document.getElementById('topCustomerMode').value;
+      const mode = document.getElementById('topPeriodMode').value;
+      const key = document.getElementById('topPeriodValue').value;
+      const bucket = DATA.top_items[custMode] || { by_year: {}, by_month: {} };
+      const list = key ? ((mode === 'year' ? bucket.by_year[key] : bucket.by_month[key]) || []) : [];
+
+      const noteEl = document.getElementById('topItemsNote');
+      if (custMode === 'repeat' && list.length === 0) {
+        noteEl.innerHTML = '<strong>提醒：</strong>目前匯入的 Uber Eats 訂單（含顧客姓名但無單品名稱）與 Foodpanda / 2024 Excel（含單品名稱但無顧客姓名）無法交叉對應舊客購買品項；若於 <code>其他通路銷售紀錄.csv</code> 填入顧客與品項，即可自動統計舊客熱銷 Top 5。';
+      } else {
+        noteEl.textContent = '資料來源涵蓋具備品項明細之紀錄（2024 Uber Eats Excel、2026 Foodpanda CSV 與其他通路紀錄）；純總額月結單（PDF）不含單品明細。';
+      }
+
+      if (CHARTS.topItems) CHARTS.topItems.destroy();
+      CHARTS.topItems = new Chart(document.getElementById('topItemsChart'), {
+        type: 'bar',
+        data: {
+          labels: list.map(r => r.item),
+          datasets: [{ label: '銷售份數', data: list.map(r => r.qty), backgroundColor: custMode === 'repeat' ? '#2e7d5b' : '#c86d3b' }]
+        },
+        options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function syncCostCheckboxes(pkgVal, laborVal) {
+      if (pkgVal !== null) {
+        document.getElementById('chkPkgCost').checked = pkgVal;
+        document.getElementById('chkPkgIng').checked = pkgVal;
+      }
+      if (laborVal !== null) {
+        document.getElementById('chkLaborCost').checked = laborVal;
+        document.getElementById('chkLaborIng').checked = laborVal;
+      }
+      renderCostTable();
+      renderCostStructureChart();
+    }
+
+    function renderCostTable() {
+      const usePkg = document.getElementById('chkPkgCost').checked;
+      const useLabor = document.getElementById('chkLaborCost').checked;
+      const comm = parseFloat(document.getElementById('commSlider').value) / 100;
+      const target = parseFloat(document.getElementById('marginSlider').value) / 100;
+      document.getElementById('commLabel').textContent = Math.round(comm * 100) + '%';
+      document.getElementById('marginLabel').textContent = Math.round(target * 100) + '%';
+
+      document.querySelector('#costTable tbody').innerHTML = DATA.products.map(p => {
+        const pkg = usePkg ? p.packaging_cost_per_unit : 0;
+        const labor = useLabor ? p.labor_cost_per_unit : 0;
+        const totalCost = p['單份食材成本'] + pkg + labor;
+        const storeMargin = ((p['目前售價'] - totalCost) / p['目前售價']) * 100;
+        const payout = p['目前售價'] * (1 - comm);
+        const net = payout - totalCost;
+        const netPct = (net / p['目前售價']) * 100;
+        const denom = 1 - comm - target;
+        const suggested = denom > 0 ? Math.ceil(totalCost / denom) : null;
+        return `<tr>
+          <td>${p.product_name}</td>
+          <td>$${p['單份食材成本'].toFixed(1)}</td>
+          <td>$${pkg}</td>
+          <td>$${labor}</td>
+          <td><strong>$${totalCost.toFixed(1)}</strong></td>
+          <td>$${p['目前售價']}</td>
+          <td>${storeMargin.toFixed(1)}%</td>
+          <td>$${payout.toFixed(1)}</td>
+          <td style="color:${net >= 0 ? '#2e7d5b' : '#c0392b'};font-weight:600;">$${net.toFixed(1)}</td>
+          <td>${netPct.toFixed(1)}%</td>
+          <td><strong>${suggested ? '$' + suggested : '無法達成'}</strong></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderCostStructureChart() {
+      const usePkg = document.getElementById('chkPkgIng').checked;
+      const useLabor = document.getElementById('chkLaborIng').checked;
+      const datasets = [
+        { label: '食材成本', data: DATA.products.map(p => p['單份食材成本']), backgroundColor: '#c86d3b' }
+      ];
+      if (usePkg) datasets.push({ label: '包材成本', data: DATA.products.map(p => p.packaging_cost_per_unit), backgroundColor: '#d9a441' });
+      if (useLabor) datasets.push({ label: '人工成本', data: DATA.products.map(p => p.labor_cost_per_unit), backgroundColor: '#6d8b74' });
+
+      if (CHARTS.costStructure) CHARTS.costStructure.destroy();
+      CHARTS.costStructure = new Chart(document.getElementById('costStructureChart'), {
+        type: 'bar',
+        data: { labels: DATA.products.map(p => p.product_name), datasets },
+        options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    function renderIngUnitCostChart() {
+      const sortedIng = [...DATA.ingredients].sort((a, b) => b['單位實質成本'] - a['單位實質成本']);
+      new Chart(document.getElementById('ingUnitCostChart'), {
+        type: 'bar',
+        data: {
+          labels: sortedIng.map(i => `${i.name} (${i.unit})`),
+          datasets: [{ label: '每100單位成本 ($)', data: sortedIng.map(i => +(i['單位實質成本'] * 100).toFixed(1)), backgroundColor: '#8c5a3c' }]
+        },
+        options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function initRecipeFilter() {
+      const sel = document.getElementById('recipeProductFilter');
+      DATA.products.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.product_id; opt.textContent = p.product_name; sel.appendChild(opt);
+      });
+    }
+
+    function renderRecipeDetails() {
+      const pid = document.getElementById('recipeProductFilter').value;
+      const rows = DATA.recipe_details.filter(r => pid === 'ALL' || r.product_id === pid);
+      document.querySelector('#recipeDetailTable tbody').innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.product_name}</td><td class="left">${r.name}</td>
+          <td>${r.qty_per_batch} ${r.unit}</td><td>${r.batch_yield} 份</td>
+          <td>${r['單份用量']} ${r.unit}</td><td>$${r.ingredient_cost_per_batch.toFixed(1)}</td>
+          <td><strong>$${r['單份食材成本'].toFixed(2)}</strong></td><td>${r['成本佔比(%)']}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderIngredientsTable() {
+      const q = document.getElementById('ingSearch').value.trim().toLowerCase();
+      const rows = DATA.ingredients.filter(i => !q || i.name.toLowerCase().includes(q) || String(i.note || '').toLowerCase().includes(q));
+      document.querySelector('#ingredientsTable tbody').innerHTML = rows.map(i => `
+        <tr>
+          <td>${i.ingredient_id}</td><td class="left"><strong>${i.name}</strong></td>
+          <td>${i.purchase_qty} ${i.unit}</td><td>$${i.purchase_price}</td>
+          <td>${i['可用率(%)']}%</td><td>${i['有效可用量']} ${i.unit}</td>
+          <td>$${i['單位實質成本'].toFixed(3)} / ${i.unit}</td><td class="left">${i.note || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderOrdersTable() {
+      const q = document.getElementById('orderSearch').value.trim().toLowerCase();
+      const rows = DATA.recent_ue_orders.filter(r => !q || Object.values(r).some(v => String(v).toLowerCase().includes(q)));
+      document.querySelector('#ordersTable tbody').innerHTML = rows.map(r => `
+        <tr>
+          <td>${r['訂單 ID']}</td><td class="left">${r['日期']}</td><td class="left">${r['時間']}</td>
+          <td class="left">${r['顧客']}</td><td class="left">${r['履行方式']}</td>
+          <td class="left">${r['問題'] || '-'}</td><td>$${r['金額'].toFixed(0)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function selectSlotFromHeatmap(dayZh, hour) {
+      document.getElementById('slotDaySelect').value = dayZh;
+      document.getElementById('slotHourSelect').value = String(hour).padStart(2, '0') + ':00';
+      renderSlotItems();
+    }
+
+    function initTimeItemSection() {
+      const hrSel = document.getElementById('slotHourSelect');
+      for (let h = 0; h < 24; h++) {
+        const hh = String(h).padStart(2, '0') + ':00';
+        const opt = document.createElement('option');
+        opt.value = hh; opt.textContent = hh;
+        if (h === 23) opt.selected = true;
+        hrSel.appendChild(opt);
+      }
+
+      const ti = DATA.time_items;
+      const palette = ['#c86d3b', '#2e7d5b', '#d9a441', '#8c5a3c', '#5b8ea6', '#a569bd', '#95a5a6'];
+      const datasets = (ti.top_item_names || []).map((name, idx) => ({
+        label: name,
+        data: ti.top5_slots.map(s => s.breakdown[name] || 0),
+        backgroundColor: palette[idx % palette.length],
+      }));
+
+      new Chart(document.getElementById('top5SlotsChart'), {
+        type: 'bar',
+        data: {
+          labels: ti.top5_slots.map(s => `${s.slot} (${s.total_qty}份)`),
+          datasets
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          scales: { x: { stacked: true }, y: { stacked: true } },
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+
+      renderSlotItems();
+    }
+
+    function renderSlotItems() {
+      const day = document.getElementById('slotDaySelect').value;
+      const hh = document.getElementById('slotHourSelect').value;
+      const key = `${day} ${hh}`;
+      const rows = (DATA.time_items.slot_items && DATA.time_items.slot_items[key]) || [];
+      const tbody = document.querySelector('#slotItemsTable tbody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="left" style="color:var(--muted);">${key} 尚無含單品明細之訂單紀錄</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td class="left">${r.item}</td>
+          <td><strong>${r.qty}</strong> 份</td>
+          <td>${r.pct}%</td>
+        </tr>
+      `).join('');
+    }
+
+    initChannelFilters();
+    initHeatmapRanges();
+    renderOverview();
+    renderHeatmap();
+    initTimeItemSection();
+    renderCustomerBg();
+    populateTopPeriodValues();
+    renderCostTable();
+    renderCostStructureChart();
+    renderIngUnitCostChart();
+    initRecipeFilter();
+    renderRecipeDetails();
+    renderIngredientsTable();
+    renderOrdersTable();
+  </script>
+</body>
+</html>

@@ -111,14 +111,14 @@
     <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.3);">
       <h2 style="margin:0 0 8px;color:#2c241e;">小可仔甜｜營運儀表板</h2>
       <p style="margin:0 0 16px;font-size:0.88rem;color:#7a6c61;">請輸入瀏覽密碼以檢視數據</p>
-      <input id="pinInput" type="password" inputmode="numeric" placeholder="請輸入密碼" style="width:100%;padding:10px 12px;border:1px solid #eadfd4;border-radius:8px;font-size:1rem;text-align:center;margin-bottom:12px;" onkeydown="if(event.key==='Enter')checkPin()" />
+      <input id="pinInput" type="password" placeholder="請輸入密碼" style="width:100%;padding:10px 12px;border:1px solid #eadfd4;border-radius:8px;font-size:1rem;text-align:center;margin-bottom:12px;" onkeydown="if(event.key==='Enter')checkPin()" />
       <button onclick="checkPin()" style="width:100%;padding:10px;border:none;border-radius:8px;background:#c86d3b;color:#fff;font-size:1rem;font-weight:600;cursor:pointer;">解鎖進入</button>
       <div id="pinErr" style="color:#c0392b;font-size:0.84rem;margin-top:10px;min-height:18px;"></div>
     </div>
   </div>
   <script>
     (function(){
-      const TARGET = "158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab";
+      const TARGET = "39206254114f8cdebb5255cd8dabc5848346b8985d3c692b58442bbef72faadf";
       if (sessionStorage.getItem("sweet_unlocked") === TARGET) {
         document.getElementById("pinGate").style.display = "none";
       }
